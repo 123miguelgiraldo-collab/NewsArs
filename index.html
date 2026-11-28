@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111019">
+    <meta
+      name="description"
+      content="NewsArs: una comunidad para descubrir noticias, compartir arte y construir mundos."
+    >
+    <title>NewsArs — Construyendo realidades, dibujando mundos</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="assets/css/social.css">
+    <script src="assets/js/mock-data.js" defer></script>
+    <script src="assets/js/common.js" defer></script>
+    <script src="assets/js/app.js" defer></script>
+  </head>
+  <body data-page="home">
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
+
+    <header class="site-header social-header">
+      <a class="brand" href="#inicio" aria-label="NewsArs, inicio">
+        <span class="brand-mark" aria-hidden="true">N<span>.</span></span>
+        <span class="brand-name">News<span>Ars</span></span>
+      </a>
+      <nav class="header-nav social-nav" aria-label="Navegación principal">
+        <a class="nav-link" data-nav="home" href="#inicio">Portada</a>
+        <a class="nav-link" data-nav="feed" href="pages/feed.html">Muro</a>
+        <a class="nav-link" data-nav="explore" href="pages/explorar.html">Explorar</a>
+        <a class="nav-link" data-nav="messages" href="pages/mensajes.html">Mensajes</a>
+        <a class="nav-link" data-nav="notifications" href="pages/notificaciones.html">Notificaciones <span class="nav-count" data-notification-count hidden></span></a>
+        <a class="nav-link" data-nav="profile" href="pages/perfil.html">Perfil</a>
+        <a class="nav-link" data-nav="settings" href="pages/configuracion.html">Ajustes</a>
+      </nav>
+      <a class="header-cta" href="pages/feed.html">
+        <span>Entrar al muro</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </header>
+
+    <main id="main-content">
+      <section class="intro" id="inicio" aria-labelledby="page-title">
+        <div class="intro-copy">
+          <p class="eyebrow"><span class="status-dot"></span> UN LUGAR PARA IMAGINAR</p>
+          <h1 id="page-title">Construyendo realidades,<br><span>dibujando mundos.</span></h1>
+          <p class="intro-description">
+            Las ideas también merecen un lugar donde vivir. Descubre, comparte y
+            crea junto a una comunidad que ve el mundo de otra manera.
+          </p>
+          <div class="intro-actions">
+            <a class="button button-primary" href="pages/feed.html">
+              Entrar al muro <span aria-hidden="true">↗</span>
+            </a>
+            <a class="text-link" href="#acceso" data-auth-mode="register">Crear una cuenta <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="community-proof" aria-label="Una comunidad creativa en crecimiento">
+            <div class="avatar-stack" aria-hidden="true">
+              <span class="mini-avatar avatar-lilac">M</span>
+              <span class="mini-avatar avatar-orange">A</span>
+              <span class="mini-avatar avatar-blue">L</span>
+              <span class="mini-avatar avatar-green">S</span>
+            </div>
+            <p><strong>Ideas que conectan.</strong><br>Un espacio para cada mirada.</p>
+          </div>
+        </div>
+        <div class="intro-art" aria-label="Ilustración abstracta de un mundo imaginario" role="img">
+          <div class="art-orbit orbit-one"></div>
+          <div class="art-orbit orbit-two"></div>
+          <div class="art-sun"></div>
+          <div class="art-mountain mountain-back"></div>
+          <div class="art-mountain mountain-front"></div>
+          <div class="art-caption"><span>01 / 04</span><span>mundos en construcción</span></div>
+        </div>
+      </section>
+
+      <div class="section-divider" aria-hidden="true">
+        <span>HECHO DE CURIOSIDAD</span><span class="divider-line"></span><span>ALIMENTADO POR IDEAS</span>
+      </div>
+
+      <section class="community-layout" id="comunidad" aria-label="Comunidad NewsArs">
+        <div class="feed-column" id="novedades">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">EL PULSO DE LA COMUNIDAD</p>
+              <h2>Ideas en movimiento<span class="heading-period">.</span></h2>
+            </div>
+            <a class="all-posts-link" href="#publicacion-1">Ver novedades <span aria-hidden="true">↗</span></a>
+          </div>
+
+          <article class="feature-card" id="publicacion-1">
+            <div class="feature-art feature-art-cosmos" role="img" aria-label="Composición artística de un planeta violeta">
+              <span class="art-label">DESTACADO <span aria-hidden="true">✦</span></span>
+              <span class="cosmos-ring"></span>
+              <span class="cosmos-planet"></span>
+              <span class="cosmos-star star-one"></span>
+              <span class="cosmos-star star-two"></span>
+              <span class="cosmos-star star-three"></span>
+              <span class="cosmos-horizon"></span>
+            </div>
+            <div class="post-content">
+              <div class="post-meta">
+                <span class="category category-purple">CREACIÓN</span>
+                <time datetime="2026-11-25">25 nov, 2026</time>
+              </div>
+              <h3>El arte de imaginar lo que todavía no existe</h3>
+              <p>Un recorrido por las ideas que empiezan en un boceto y terminan abriendo nuevos universos.</p>
+              <div class="post-footer">
+                <span class="author"><span class="author-avatar author-avatar-violet">IR</span> Inés R.</span>
+                <button class="reaction-button" type="button" aria-pressed="false" aria-label="Me gusta: El arte de imaginar lo que todavía no existe">
+                  <span class="heart-icon" aria-hidden="true">♡</span>
+                  <span class="reaction-count">28</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <div class="feed-grid">
+            <article class="small-card" id="publicacion-2">
+              <div class="small-card-art small-art-orange" role="img" aria-label="Formas geométricas cálidas inspiradas en una ciudad"></div>
+              <div class="small-card-content">
+                <div class="post-meta">
+                  <span class="category category-orange">COMUNIDAD</span>
+                  <time datetime="2026-11-22">22 nov</time>
+                </div>
+                <h3>Convocatoria abierta: ciudades posibles</h3>
+                <p>Imagina el lugar donde te gustaría despertar mañana.</p>
+                <button class="reaction-button" type="button" aria-pressed="false" aria-label="Me gusta: Convocatoria abierta, ciudades posibles">
+                  <span class="heart-icon" aria-hidden="true">♡</span>
+                  <span class="reaction-count">16</span>
+                </button>
+              </div>
+            </article>
+
+            <article class="small-card" id="publicacion-3">
+              <div class="small-card-art small-art-blue" role="img" aria-label="Ondas azules y lilas en una composición abstracta"></div>
+              <div class="small-card-content">
+                <div class="post-meta">
+                  <span class="category category-blue">ANUNCIO</span>
+                  <time datetime="2026-11-19">19 nov</time>
+                </div>
+                <h3>Un nuevo espacio para tus procesos creativos</h3>
+                <p>Muy pronto podrás compartir no solo el resultado, también el camino.</p>
+                <button class="reaction-button" type="button" aria-pressed="false" aria-label="Me gusta: Un nuevo espacio para tus procesos creativos">
+                  <span class="heart-icon" aria-hidden="true">♡</span>
+                  <span class="reaction-count">34</span>
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <aside class="community-note">
+            <span class="note-icon" aria-hidden="true">✳</span>
+            <p><strong>Este espacio también es tuyo.</strong> Comparte tus ideas, descubre nuevas perspectivas y deja que la inspiración haga lo suyo.</p>
+            <a href="#acceso" data-auth-mode="register" aria-label="Registrarme en NewsArs">↗</a>
+          </aside>
+        </div>
+
+        <aside class="auth-card" id="acceso" aria-labelledby="auth-heading">
+          <div class="auth-card-top">
+            <span class="auth-sparkle" aria-hidden="true">✳</span>
+            <span class="auth-label">TU PRÓXIMA IDEA EMPIEZA AQUÍ</span>
+          </div>
+          <h2 id="auth-heading">Qué bueno<br>tenerte <span>por aquí.</span></h2>
+          <p class="auth-intro">Entra a tu cuenta o encuentra tu lugar en la comunidad.</p>
+
+          <div class="auth-switch" role="group" aria-label="Elegir acceso">
+            <button class="auth-switch-button is-active" id="login-switch" type="button" aria-controls="login-panel" aria-pressed="true" data-auth-mode="login">Iniciar sesión</button>
+            <button class="auth-switch-button" id="register-switch" type="button" aria-controls="register-panel" aria-pressed="false" data-auth-mode="register">Registrarse</button>
+          </div>
+
+          <section class="auth-panel" id="login-panel" aria-labelledby="login-switch">
+            <form id="login-form" novalidate>
+              <div class="field">
+                <label for="login-email">Correo electrónico</label>
+                <input id="login-email" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required>
+              </div>
+              <div class="field">
+                <label for="login-password">Contraseña</label>
+                <div class="password-input">
+                  <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required minlength="8">
+                  <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" data-password-toggle="login-password">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+                  </button>
+                </div>
+                <span class="field-hint">Mínimo 8 caracteres.</span>
+              </div>
+              <button class="button button-submit" type="submit">Entrar <span aria-hidden="true">→</span></button>
+              <p class="form-status" id="login-status" aria-live="polite"></p>
+            </form>
+            <p class="auth-footnote">¿Aún no tienes cuenta? <button type="button" class="inline-link" data-auth-mode="register">Crea una aquí</button></p>
+          </section>
+
+          <section class="auth-panel" id="register-panel" aria-labelledby="register-switch" hidden>
+            <form id="register-form" novalidate>
+              <div class="field">
+                <label for="register-name">Nombre</label>
+                <input id="register-name" name="name" type="text" autocomplete="name" placeholder="¿Cómo te llamas?" required minlength="2" maxlength="60">
+              </div>
+              <div class="field">
+                <label for="register-email">Correo electrónico</label>
+                <input id="register-email" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required>
+              </div>
+              <div class="field">
+                <label for="register-password">Contraseña</label>
+                <div class="password-input">
+                  <input id="register-password" name="password" type="password" autocomplete="new-password" placeholder="Crea una contraseña" required minlength="8">
+                  <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" data-password-toggle="register-password">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+                  </button>
+                </div>
+                <span class="field-hint">Usa al menos 8 caracteres.</span>
+              </div>
+              <div class="field">
+                <label for="register-confirm-password">Confirma tu contraseña</label>
+                <div class="password-input">
+                  <input id="register-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Escríbela de nuevo" required minlength="8">
+                  <button class="password-toggle" type="button" aria-label="Mostrar contraseña" aria-pressed="false" data-password-toggle="register-confirm-password">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+                  </button>
+                </div>
+              </div>
+              <label class="checkbox-field" for="register-terms">
+                <input id="register-terms" name="terms" type="checkbox" required>
+                <span>He leído y acepto las condiciones de uso.</span>
+              </label>
+              <button class="button button-submit" type="submit">Crear mi cuenta <span aria-hidden="true">→</span></button>
+              <p class="form-status" id="register-status" aria-live="polite"></p>
+            </form>
+            <p class="auth-footnote">¿Ya eres parte? <button type="button" class="inline-link" data-auth-mode="login">Inicia sesión</button></p>
+          </section>
+
+          <p class="privacy-note"><span aria-hidden="true">◈</span> Demo de interfaz: tus datos no se guardan ni se envían.</p>
+        </aside>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="#inicio">
+        <span class="brand-mark" aria-hidden="true">N<span>.</span></span>
+        <span class="brand-name">News<span>Ars</span></span>
+      </a>
+      <p>Construyendo realidades, dibujando mundos.</p>
+      <span class="footer-caption">UN PROYECTO EN CONSTRUCCIÓN <span aria-hidden="true">✳</span></span>
+    </footer>
+
+    <div class="visually-hidden" id="page-status" aria-live="polite" aria-atomic="true"></div>
+  </body>
+</html>

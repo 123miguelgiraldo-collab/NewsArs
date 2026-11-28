@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111019">
+    <meta name="description" content="Preferencias temporales de cuenta, privacidad e interfaz en NewsArs.">
+    <title>Configuración — NewsArs</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/social.css">
+    <script src="../assets/js/mock-data.js" defer></script>
+    <script src="../assets/js/common.js" defer></script>
+    <script src="../assets/js/configuracion.js" defer></script>
+  </head>
+  <body class="social-page" data-page="settings">
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
+    <header class="site-header social-header">
+      <a class="brand" href="../index.html" aria-label="NewsArs, portada"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a>
+      <nav class="social-nav" aria-label="Navegación principal">
+        <a class="nav-link" data-nav="home" href="../index.html">Portada</a><a class="nav-link" data-nav="feed" href="feed.html">Muro</a><a class="nav-link" data-nav="explore" href="explorar.html">Explorar</a><a class="nav-link" data-nav="messages" href="mensajes.html">Mensajes</a><a class="nav-link" data-nav="notifications" href="notificaciones.html">Notificaciones <span class="nav-count" data-notification-count hidden></span></a><a class="nav-link" data-nav="profile" href="perfil.html">Perfil</a><a class="nav-link" data-nav="settings" href="configuracion.html">Ajustes</a>
+      </nav>
+      <a class="header-cta" href="perfil.html"><span>Mi perfil</span><span aria-hidden="true">↗</span></a>
+    </header>
+    <main class="social-shell" id="main-content">
+      <div class="page-title-row">
+        <div><p class="social-eyebrow">TU ESPACIO, A TU MANERA</p><h1>Configuración<span>.</span></h1><p class="page-intro">Ajustes de demostración aplicados solo mientras esta página está abierta.</p></div>
+      </div>
+      <div class="settings-layout">
+        <nav class="social-card settings-nav" aria-label="Secciones de configuración">
+          <button class="is-active" type="button" data-settings-jump="account-settings">Cuenta</button>
+          <button type="button" data-settings-jump="privacy-settings">Privacidad</button>
+          <button type="button" data-settings-jump="notification-settings">Notificaciones</button>
+          <button type="button" data-settings-jump="appearance-settings">Interfaz y accesibilidad</button>
+        </nav>
+        <form id="settings-form" class="settings-content">
+          <section class="social-card settings-section" id="account-settings">
+            <h2>Cuenta de prueba</h2><p class="settings-description">Estos campos no verifican ni cambian una cuenta real.</p>
+            <div class="setting-row"><div class="setting-copy"><strong>Nombre visible</strong><span>Cómo apareces ante la comunidad.</span></div><div class="setting-control"><label class="visually-hidden" for="setting-display-name">Nombre visible</label><input class="social-input" id="setting-display-name" name="displayName" maxlength="60"></div></div>
+            <div class="setting-row"><div class="setting-copy"><strong>Correo de muestra</strong><span>Dato de ejemplo, no se envía ni verifica.</span></div><div class="setting-control"><label class="visually-hidden" for="setting-email">Correo de muestra</label><input class="social-input" id="setting-email" name="email" type="email"></div></div>
+          </section>
+          <section class="social-card settings-section" id="privacy-settings">
+            <h2>Privacidad</h2><p class="settings-description">Controla cómo se vería tu experiencia en la comunidad.</p>
+            <div class="setting-row"><div class="setting-copy"><strong>Visibilidad del perfil</strong><span>Elige quién podría encontrar tu perfil.</span></div><div class="setting-control"><label class="visually-hidden" for="setting-visibility">Visibilidad del perfil</label><select class="social-select" id="setting-visibility" name="profileVisibility"><option value="community">Toda la comunidad</option><option value="followers">Solo seguidores</option><option value="private">Privado</option></select></div></div>
+            <div class="setting-row"><div class="setting-copy"><strong>Permitir mensajes</strong><span>Recibir mensajes de otros creadores.</span></div><label class="switch-control"><input name="allowMessages" type="checkbox"><span></span><span class="visually-hidden">Permitir mensajes</span></label></div>
+            <div class="setting-row"><div class="setting-copy"><strong>Mostrar actividad reciente</strong><span>Compartir en qué estás trabajando.</span></div><label class="switch-control"><input name="showActivity" type="checkbox"><span></span><span class="visually-hidden">Mostrar actividad reciente</span></label></div>
+          </section>
+          <section class="social-card settings-section" id="notification-settings">
+            <h2>Preferencias de notificación</h2><p class="settings-description">Opciones simuladas: no se enviarán correos reales.</p>
+            <div class="setting-row"><div class="setting-copy"><strong>Resumen por correo</strong><span>Recibir un resumen ocasional de novedades.</span></div><label class="switch-control"><input name="emailUpdates" type="checkbox"><span></span><span class="visually-hidden">Resumen por correo</span></label></div>
+          </section>
+          <section class="social-card settings-section" id="appearance-settings">
+            <h2>Interfaz y accesibilidad</h2><p class="settings-description">Ajusta el tono visual y las opciones de lectura.</p>
+            <div class="setting-row"><div class="setting-copy"><strong>Acento de color</strong><span>Violeta, azul o naranja.</span></div><div class="accent-options" role="group" aria-label="Color de acento"><button class="accent-option accent-violet" type="button" data-accent="violet" aria-label="Violeta"></button><button class="accent-option accent-blue" type="button" data-accent="blue" aria-label="Azul"></button><button class="accent-option accent-orange" type="button" data-accent="orange" aria-label="Naranja"></button></div></div>
+            <div class="setting-row"><div class="setting-copy"><strong>Movimiento reducido</strong><span>Limitar transiciones y animaciones.</span></div><label class="switch-control"><input name="reduceMotion" type="checkbox"><span></span><span class="visually-hidden">Movimiento reducido</span></label></div>
+            <div class="setting-row"><div class="setting-copy"><strong>Contraste reforzado</strong><span>Marcar bordes y textos con más contraste.</span></div><label class="switch-control"><input name="highContrast" type="checkbox"><span></span><span class="visually-hidden">Contraste reforzado</span></label></div>
+            <div class="setting-row"><div class="setting-copy"><strong>Vista compacta</strong><span>Reducir el espacio entre elementos del muro.</span></div><label class="switch-control"><input name="compactMode" type="checkbox"><span></span><span class="visually-hidden">Vista compacta</span></label></div>
+          </section>
+          <div class="settings-save-row"><p class="settings-status" id="settings-status" aria-live="polite"></p><button class="social-button social-button-primary" type="submit">Aplicar en esta vista</button></div>
+          <p class="local-demo-note">Las preferencias se conservan solo en memoria y se reinician al recargar.</p>
+        </form>
+      </div>
+    </main>
+    <footer class="site-footer social-footer"><a class="brand footer-brand" href="../index.html"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a><p>Construyendo realidades, dibujando mundos.</p><a class="footer-caption" href="../index.html">Portada <span aria-hidden="true">↗</span></a></footer>
+  </body>
+</html>

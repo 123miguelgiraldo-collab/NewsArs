@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111019">
+    <meta name="description" content="Mensajes de prueba entre creadores de NewsArs.">
+    <title>Mensajes — NewsArs</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/social.css">
+    <script src="../assets/js/mock-data.js" defer></script>
+    <script src="../assets/js/common.js" defer></script>
+    <script src="../assets/js/mensajes.js" defer></script>
+  </head>
+  <body class="social-page" data-page="messages">
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
+    <header class="site-header social-header">
+      <a class="brand" href="../index.html" aria-label="NewsArs, portada"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a>
+      <nav class="social-nav" aria-label="Navegación principal">
+        <a class="nav-link" data-nav="home" href="../index.html">Portada</a><a class="nav-link" data-nav="feed" href="feed.html">Muro</a><a class="nav-link" data-nav="explore" href="explorar.html">Explorar</a><a class="nav-link" data-nav="messages" href="mensajes.html">Mensajes</a><a class="nav-link" data-nav="notifications" href="notificaciones.html">Notificaciones <span class="nav-count" data-notification-count hidden></span></a><a class="nav-link" data-nav="profile" href="perfil.html">Perfil</a><a class="nav-link" data-nav="settings" href="configuracion.html">Ajustes</a>
+      </nav>
+      <a class="header-cta" href="perfil.html"><span>Mi perfil</span><span aria-hidden="true">↗</span></a>
+    </header>
+    <main class="social-shell" id="main-content">
+      <div class="page-title-row">
+        <div><p class="social-eyebrow">CONVERSACIONES ENTRE MUNDOS</p><h1>Mensajes<span>.</span></h1><p class="page-intro">Un espacio de prueba para compartir ideas con la comunidad.</p></div>
+      </div>
+      <section class="conversation-layout" aria-label="Panel de mensajería">
+        <aside class="conversation-sidebar">
+          <div class="conversation-sidebar-head">
+            <h2>Conversaciones</h2>
+            <label class="search-field conversation-search" for="chat-search"><span aria-hidden="true">⌕</span><input id="chat-search" type="search" placeholder="Buscar conversación" autocomplete="off"></label>
+          </div>
+          <div class="conversation-list" id="conversation-list" aria-label="Lista de conversaciones"></div>
+        </aside>
+        <section class="chat-window" aria-label="Conversación seleccionada">
+          <header class="chat-header">
+            <span class="mock-avatar" id="chat-avatar" aria-hidden="true">AS</span>
+            <div class="chat-header-copy"><strong id="chat-name"></strong><span id="chat-status">En línea</span></div>
+          </header>
+          <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
+          <form class="chat-compose" id="chat-form">
+            <label class="visually-hidden" for="chat-message-input">Escribe un mensaje</label>
+            <textarea class="social-textarea" id="chat-message-input" name="message" rows="1" required maxlength="500" placeholder="Escribe algo amable..."></textarea>
+            <button class="social-button social-button-primary" type="submit">Enviar <span aria-hidden="true">↗</span></button>
+          </form>
+        </section>
+      </section>
+      <p class="local-demo-note">Los mensajes son de prueba y existen solo en la memoria de esta página.</p>
+    </main>
+    <footer class="site-footer social-footer"><a class="brand footer-brand" href="../index.html"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a><p>Construyendo realidades, dibujando mundos.</p><a class="footer-caption" href="feed.html">Volver al muro <span aria-hidden="true">↗</span></a></footer>
+  </body>
+</html>

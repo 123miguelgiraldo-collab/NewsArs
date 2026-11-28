@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111019">
+    <meta name="description" content="Actividad reciente y notificaciones de la comunidad NewsArs.">
+    <title>Notificaciones — NewsArs</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/social.css">
+    <script src="../assets/js/mock-data.js" defer></script>
+    <script src="../assets/js/common.js" defer></script>
+    <script src="../assets/js/notificaciones.js" defer></script>
+  </head>
+  <body class="social-page" data-page="notifications">
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
+    <header class="site-header social-header">
+      <a class="brand" href="../index.html" aria-label="NewsArs, portada"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a>
+      <nav class="social-nav" aria-label="Navegación principal">
+        <a class="nav-link" data-nav="home" href="../index.html">Portada</a><a class="nav-link" data-nav="feed" href="feed.html">Muro</a><a class="nav-link" data-nav="explore" href="explorar.html">Explorar</a><a class="nav-link" data-nav="messages" href="mensajes.html">Mensajes</a><a class="nav-link" data-nav="notifications" href="notificaciones.html">Notificaciones <span class="nav-count" data-notification-count hidden></span></a><a class="nav-link" data-nav="profile" href="perfil.html">Perfil</a><a class="nav-link" data-nav="settings" href="configuracion.html">Ajustes</a>
+      </nav>
+      <a class="header-cta" href="feed.html"><span>Ir al muro</span><span aria-hidden="true">↗</span></a>
+    </header>
+    <main class="social-shell" id="main-content">
+      <div class="page-title-row">
+        <div><p class="social-eyebrow">UNA SEÑAL DE TU COMUNIDAD</p><h1>Notificaciones<span>.</span></h1><p class="page-intro">Reacciones, conversaciones y novedades alrededor de tus ideas.</p></div>
+      </div>
+      <section class="notification-toolbar" aria-label="Filtrar actividad">
+        <div class="filter-row" role="group" aria-label="Tipo de notificación">
+          <button class="filter-chip is-active" type="button" data-notification-filter="all" aria-pressed="true">Todas</button>
+          <button class="filter-chip" type="button" data-notification-filter="reaction" aria-pressed="false">Reacciones</button>
+          <button class="filter-chip" type="button" data-notification-filter="comment" aria-pressed="false">Comentarios</button>
+          <button class="filter-chip" type="button" data-notification-filter="follower" aria-pressed="false">Seguidores</button>
+          <button class="filter-chip" type="button" data-notification-filter="system" aria-pressed="false">Sistema / Noticias</button>
+        </div>
+        <button class="social-button" id="mark-all-read" type="button">Marcar todas como leídas</button>
+      </section>
+      <section class="notification-list" id="notification-list" aria-label="Actividad reciente" aria-live="polite"></section>
+      <p class="local-demo-note">El estado de lectura es temporal y se reinicia al recargar la página.</p>
+    </main>
+    <footer class="site-footer social-footer"><a class="brand footer-brand" href="../index.html"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a><p>Construyendo realidades, dibujando mundos.</p><a class="footer-caption" href="feed.html">Volver al muro <span aria-hidden="true">↗</span></a></footer>
+  </body>
+</html>

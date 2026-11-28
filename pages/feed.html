@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111019">
+    <meta name="description" content="El muro de NewsArs: noticias, arte y procesos creativos.">
+    <title>Muro creativo — NewsArs</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/social.css">
+    <script src="../assets/js/mock-data.js" defer></script>
+    <script src="../assets/js/common.js" defer></script>
+    <script src="../assets/js/feed.js" defer></script>
+  </head>
+  <body class="social-page" data-page="feed">
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
+    <header class="site-header social-header">
+      <a class="brand" href="../index.html" aria-label="NewsArs, portada">
+        <span class="brand-mark" aria-hidden="true">N<span>.</span></span>
+        <span class="brand-name">News<span>Ars</span></span>
+      </a>
+      <nav class="social-nav" aria-label="Navegación principal">
+        <a class="nav-link" data-nav="home" href="../index.html">Portada</a>
+        <a class="nav-link" data-nav="feed" href="feed.html">Muro</a>
+        <a class="nav-link" data-nav="explore" href="explorar.html">Explorar</a>
+        <a class="nav-link" data-nav="messages" href="mensajes.html">Mensajes</a>
+        <a class="nav-link" data-nav="notifications" href="notificaciones.html">Notificaciones <span class="nav-count" data-notification-count hidden></span></a>
+        <a class="nav-link" data-nav="profile" href="perfil.html">Perfil</a>
+        <a class="nav-link" data-nav="settings" href="configuracion.html">Ajustes</a>
+      </nav>
+      <a class="header-cta" href="../index.html#acceso"><span>Acceso</span><span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main class="social-shell" id="main-content">
+      <div class="social-grid">
+        <section class="social-main" aria-labelledby="feed-title">
+          <div class="page-title-row">
+            <div>
+              <p class="social-eyebrow">EL PULSO DE LA COMUNIDAD</p>
+              <h1 id="feed-title">Muro creativo<span>.</span></h1>
+              <p class="page-intro">Ideas, noticias y procesos que merecen ser compartidos.</p>
+            </div>
+            <a class="social-button social-button-primary" href="explorar.html">Descubrir <span aria-hidden="true">↗</span></a>
+          </div>
+
+          <div class="social-card quick-compose">
+            <span class="mock-avatar" id="feed-current-avatar" aria-hidden="true">IR</span>
+            <button class="quick-compose-button" id="open-post-dialog" type="button">¿Qué mundo estás construyendo?</button>
+            <button class="social-icon-button" id="open-post-icon" type="button" aria-label="Crear publicación">＋</button>
+          </div>
+
+          <label class="search-field" for="feed-search">
+            <span aria-hidden="true">⌕</span>
+            <input id="feed-search" type="search" placeholder="Busca publicaciones, temas o creadores" autocomplete="off">
+          </label>
+
+          <div class="filter-row" role="group" aria-label="Filtrar publicaciones">
+            <button class="filter-chip is-active" type="button" data-feed-filter="all" aria-pressed="true">Todo</button>
+            <button class="filter-chip" type="button" data-feed-filter="news" aria-pressed="false">Noticias</button>
+            <button class="filter-chip" type="button" data-feed-filter="art" aria-pressed="false">Arte</button>
+            <button class="filter-chip" type="button" data-feed-filter="project" aria-pressed="false">Proyectos</button>
+          </div>
+
+          <div class="feed-list" id="feed-list" aria-live="polite"></div>
+        </section>
+
+        <aside class="social-sidebar" aria-label="Descubre la comunidad">
+          <section class="social-card sidebar-card">
+            <div class="mini-user-card">
+              <span class="mock-avatar" id="sidebar-avatar" aria-hidden="true">IR</span>
+              <div><strong id="sidebar-name"></strong><span id="sidebar-handle"></span></div>
+            </div>
+            <a class="sidebar-profile-link" href="perfil.html">Ver mi perfil <span aria-hidden="true">↗</span></a>
+          </section>
+          <section class="social-card sidebar-card">
+            <div class="sidebar-heading"><h2>En órbita ahora</h2><a href="explorar.html">Explorar</a></div>
+            <div class="trending-list" id="trending-feed"></div>
+          </section>
+          <section class="social-card sidebar-card">
+            <div class="sidebar-heading"><h2>Creadores para seguir</h2><a href="explorar.html">Ver más</a></div>
+            <div class="creator-list" id="creators-to-follow"></div>
+          </section>
+          <section class="social-card sidebar-card community-aside">
+            <span aria-hidden="true">✳</span>
+            <h2>Un mundo se construye en comunidad.</h2>
+            <p>Comparte lo que imaginas y encuentra nuevas perspectivas.</p>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="site-footer social-footer">
+      <a class="brand footer-brand" href="../index.html"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a>
+      <p>Construyendo realidades, dibujando mundos.</p>
+      <a class="footer-caption" href="../index.html">Portada <span aria-hidden="true">↗</span></a>
+    </footer>
+
+    <dialog class="social-dialog" id="post-dialog" aria-labelledby="post-dialog-title">
+      <div class="social-dialog-inner">
+        <div class="social-dialog-head">
+          <div><p class="social-eyebrow">LANZA UNA NUEVA SEÑAL</p><h2 id="post-dialog-title">Crear publicación</h2></div>
+          <button class="social-dialog-close" type="button" data-close-post-dialog aria-label="Cerrar ventana">×</button>
+        </div>
+        <form id="feed-post-form">
+          <label class="field-label" for="feed-post-title">Título</label>
+          <input class="social-input" id="feed-post-title" name="title" required minlength="3" maxlength="90" placeholder="Ponle nombre a la idea">
+          <label class="field-label" for="feed-post-description">Descripción</label>
+          <textarea class="social-textarea" id="feed-post-description" name="description" required minlength="8" maxlength="600" placeholder="Cuéntale a la comunidad qué estás creando..."></textarea>
+          <div class="form-pair">
+            <div><label class="field-label" for="feed-post-category">Categoría</label>
+              <select class="social-select" id="feed-post-category" name="category">
+                <option value="art">Arte / Ilustración</option>
+                <option value="news">Noticia</option>
+                <option value="project">Proyecto / Mundo</option>
+              </select>
+            </div>
+            <div><label class="field-label" for="feed-post-tags">Etiquetas</label><input class="social-input" id="feed-post-tags" name="tags" maxlength="110" placeholder="#ArteDigital, #DevLog"></div>
+          </div>
+          <label class="field-label" for="feed-post-image">Imagen de muestra <span>(opcional, vista previa local)</span></label>
+          <input class="social-input file-input" id="feed-post-image" name="image" type="file" accept="image/*">
+          <div class="upload-preview" id="feed-image-preview-wrap" hidden><img id="feed-image-preview" alt="Vista previa de imagen para la publicación"></div>
+          <p class="form-feedback" id="feed-post-feedback" aria-live="polite"></p>
+          <div class="dialog-button-row">
+            <button class="social-button" type="button" data-close-post-dialog>Cancelar</button>
+            <button class="social-button social-button-primary" type="submit">Publicar <span aria-hidden="true">↗</span></button>
+          </div>
+          <p class="local-demo-note">Esta publicación y su imagen solo se conservan mientras esta página está abierta.</p>
+        </form>
+      </div>
+    </dialog>
+  </body>
+</html>

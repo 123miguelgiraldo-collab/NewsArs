@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111019">
+    <meta
+      name="description"
+      content="Explora el perfil creativo, las publicaciones y los mundos de la comunidad NewsArs."
+    >
+    <title>Perfil creativo — NewsArs</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/social.css">
+    <link rel="stylesheet" href="../assets/css/perfil.css">
+    <script src="../assets/js/mock-data.js" defer></script>
+    <script src="../assets/js/common.js" defer></script>
+    <script src="../assets/js/perfil.js" defer></script>
+  </head>
+  <body class="profile-page" data-page="profile">
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
+
+    <header class="site-header profile-site-header">
+      <a class="brand" href="../index.html" aria-label="NewsArs, volver al inicio">
+        <span class="brand-mark" aria-hidden="true">N<span>.</span></span>
+        <span class="brand-name">News<span>Ars</span></span>
+      </a>
+      <nav class="social-nav" aria-label="Navegación principal">
+        <a class="nav-link" data-nav="home" href="../index.html">Portada</a>
+        <a class="nav-link" data-nav="feed" href="feed.html">Muro</a>
+        <a class="nav-link" data-nav="explore" href="explorar.html">Explorar</a>
+        <a class="nav-link" data-nav="messages" href="mensajes.html">Mensajes</a>
+        <a class="nav-link" data-nav="notifications" href="notificaciones.html">Notificaciones <span class="nav-count" data-notification-count hidden></span></a>
+        <a class="nav-link" data-nav="profile" href="perfil.html">Perfil</a>
+        <a class="nav-link" data-nav="settings" href="configuracion.html">Ajustes</a>
+      </nav>
+      <a class="header-cta" href="feed.html">
+        <span>Abrir el feed</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </header>
+
+    <main id="main-content" class="profile-shell">
+      <div class="profile-toolbar">
+        <div>
+          <p class="eyebrow"><span class="status-dot"></span> ESPACIO DE CREADOR</p>
+          <p class="toolbar-caption">Un perfil, muchos mundos por descubrir.</p>
+        </div>
+        <button class="view-mode-button" id="view-mode-toggle" type="button">
+          <span aria-hidden="true">◉</span>
+          <span id="view-mode-label">Ver perfil visitante</span>
+        </button>
+      </div>
+
+      <section class="creator-card" aria-labelledby="profile-name">
+        <div class="profile-banner banner-violet" id="profile-banner" role="region">
+          <span class="banner-coordinate" id="banner-coordinate"></span>
+          <span class="banner-caption" id="banner-caption"></span>
+          <button
+            class="banner-edit-button"
+            id="banner-edit-button"
+            type="button"
+            data-open-dialog="edit-profile-dialog"
+            aria-label="Editar perfil y personalizar el banner"
+          >✳ <span>Personalizar</span></button>
+        </div>
+
+        <div class="identity-layout">
+          <div class="identity-main">
+            <div class="avatar-column">
+              <button
+                class="profile-avatar"
+                id="profile-avatar"
+                type="button"
+                data-open-dialog="edit-profile-dialog"
+                aria-label="Editar avatar del perfil"
+              >
+                <span class="avatar-initials"></span>
+              </button>
+              <span class="avatar-status" id="avatar-status">
+                <span class="status-indicator"></span>
+                <span class="status-label"></span>
+              </span>
+            </div>
+
+            <div class="identity-copy">
+              <div class="identity-name-row">
+                <h1 id="profile-name"></h1>
+                <span class="creator-badge" id="creator-badge"></span>
+              </div>
+              <p class="profile-handle" id="profile-handle"></p>
+              <p class="profile-bio" id="profile-bio"></p>
+              <div class="profile-details">
+                <span class="profile-detail" id="profile-location"></span>
+                <a class="profile-detail profile-link" id="profile-link" target="_blank" rel="noopener noreferrer"></a>
+                <span class="profile-detail" id="profile-joined"></span>
+              </div>
+            </div>
+
+            <div class="profile-actions">
+              <button class="button button-outline" id="edit-profile-button" type="button" data-open-dialog="edit-profile-dialog">
+                Editar perfil
+              </button>
+              <button class="button button-primary" id="new-post-button" type="button" data-open-dialog="new-post-dialog">
+                <span aria-hidden="true">＋</span> Nueva publicación
+              </button>
+              <button class="button button-outline" id="follow-button" type="button" hidden>Seguir</button>
+              <button class="button button-primary" id="message-button" type="button" hidden>Mensaje <span aria-hidden="true">↗</span></button>
+            </div>
+          </div>
+
+          <dl class="profile-stats" aria-label="Estadísticas del perfil">
+            <div class="stat-item">
+              <dt><button type="button" data-connections-view="followers">Seguidores</button></dt>
+              <dd id="stat-followers"></dd>
+            </div>
+            <div class="stat-item">
+              <dt><button type="button" data-connections-view="following">Siguiendo</button></dt>
+              <dd id="stat-following"></dd>
+            </div>
+            <div class="stat-item">
+              <dt>Publicaciones</dt>
+              <dd id="stat-posts"></dd>
+            </div>
+            <div class="stat-item">
+              <dt>Reacciones</dt>
+              <dd id="stat-reactions"></dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <nav class="profile-tabs" role="tablist" aria-label="Zonas del perfil">
+        <button class="profile-tab is-active" id="tab-wall" type="button" role="tab" aria-selected="true" aria-controls="panel-wall" data-profile-tab="wall">
+          <span aria-hidden="true">▤</span> Muro
+        </button>
+        <button class="profile-tab" id="tab-gallery" type="button" role="tab" aria-selected="false" aria-controls="panel-gallery" tabindex="-1" data-profile-tab="gallery">
+          <span aria-hidden="true">▦</span> Portafolio
+        </button>
+        <button class="profile-tab" id="tab-collections" type="button" role="tab" aria-selected="false" aria-controls="panel-collections" tabindex="-1" data-profile-tab="collections">
+          <span aria-hidden="true">▣</span> Colecciones
+        </button>
+        <button class="profile-tab" id="tab-about" type="button" role="tab" aria-selected="false" aria-controls="panel-about" tabindex="-1" data-profile-tab="about">
+          <span aria-hidden="true">✳</span> Sobre mí
+        </button>
+      </nav>
+
+      <div class="profile-content">
+        <section class="profile-panel is-visible" id="panel-wall" role="tabpanel" aria-labelledby="tab-wall" tabindex="0">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">NOTAS DESDE MI UNIVERSO</p>
+              <h2>Muro creativo<span class="heading-period">.</span></h2>
+            </div>
+            <button class="subtle-action" type="button" data-open-dialog="new-post-dialog">Compartir una idea <span aria-hidden="true">↗</span></button>
+          </div>
+          <div class="post-list" id="post-list"></div>
+        </section>
+
+        <section class="profile-panel" id="panel-gallery" role="tabpanel" aria-labelledby="tab-gallery" tabindex="0" hidden>
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">VENTANAS A OTROS LUGARES</p>
+              <h2>Portafolio de mundos<span class="heading-period">.</span></h2>
+            </div>
+            <span class="panel-side-note">Selecciona una obra para explorarla</span>
+          </div>
+          <div class="gallery-grid" id="gallery-grid"></div>
+        </section>
+
+        <section class="profile-panel" id="panel-collections" role="tabpanel" aria-labelledby="tab-collections" tabindex="0" hidden>
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">INSPIRACIÓN QUE GUARDO</p>
+              <h2>Mis colecciones<span class="heading-period">.</span></h2>
+            </div>
+            <span class="panel-side-note">Pequeños archivos de curiosidad</span>
+          </div>
+          <div class="collections-grid" id="collections-grid"></div>
+        </section>
+
+        <section class="profile-panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about" tabindex="0" hidden>
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">EL MAPA DETRÁS DE LAS IDEAS</p>
+              <h2>Ficha de creador<span class="heading-period">.</span></h2>
+            </div>
+          </div>
+          <div class="about-grid">
+            <article class="about-card about-skills">
+              <span class="about-icon" aria-hidden="true">⌘</span>
+              <h3>Herramientas y habilidades</h3>
+              <div class="chip-list" id="skills-list"></div>
+            </article>
+            <article class="about-card">
+              <span class="about-icon about-icon-orange" aria-hidden="true">✳</span>
+              <h3>Temas que me mueven</h3>
+              <div class="chip-list" id="interests-list"></div>
+            </article>
+            <article class="about-card">
+              <span class="about-icon about-icon-blue" aria-hidden="true">✦</span>
+              <h3>Insignias NewsArs</h3>
+              <div class="badge-list" id="badges-list"></div>
+            </article>
+            <article class="about-card">
+              <span class="about-icon about-icon-green" aria-hidden="true">◷</span>
+              <h3>Actividad reciente</h3>
+              <ol class="activity-list" id="activity-list"></ol>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer profile-footer">
+      <a class="brand footer-brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">N<span>.</span></span>
+        <span class="brand-name">News<span>Ars</span></span>
+      </a>
+      <p>Construyendo realidades, dibujando mundos.</p>
+      <a class="footer-caption" href="../index.html">Volver a la portada <span aria-hidden="true">↗</span></a>
+    </footer>
+
+    <dialog class="profile-dialog edit-dialog" id="edit-profile-dialog" aria-labelledby="edit-dialog-title">
+      <div class="dialog-shell">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">AJUSTA TU ESPACIO</p>
+            <h2 id="edit-dialog-title">Editar perfil</h2>
+          </div>
+          <button class="dialog-close" type="button" data-close-dialog aria-label="Cerrar ventana">×</button>
+        </div>
+        <form id="edit-profile-form">
+          <div class="edit-preview">
+            <div class="edit-banner-preview banner-violet" id="edit-banner-preview">
+              <span>Vista previa del banner</span>
+            </div>
+            <div class="edit-avatar-preview" id="edit-avatar-preview">
+              <span class="avatar-initials"></span>
+            </div>
+          </div>
+          <div class="file-fields">
+            <div class="field">
+              <label for="edit-avatar-file">Avatar <span>(opcional)</span></label>
+              <input id="edit-avatar-file" name="avatar" type="file" accept="image/*">
+            </div>
+            <div class="field">
+              <label for="edit-banner-file">Banner <span>(opcional)</span></label>
+              <input id="edit-banner-file" name="banner" type="file" accept="image/*">
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="edit-name">Nombre completo</label>
+              <input id="edit-name" name="name" type="text" required minlength="2" maxlength="60" autocomplete="name">
+            </div>
+            <div class="field">
+              <label for="edit-handle">Usuario <span>(sin @)</span></label>
+              <input id="edit-handle" name="handle" type="text" required minlength="3" maxlength="24" pattern="[A-Za-z0-9._]+" autocomplete="username">
+            </div>
+            <div class="field">
+              <label for="edit-role">Rol creativo</label>
+              <input id="edit-role" name="role" type="text" required maxlength="50">
+            </div>
+            <div class="field">
+              <label for="edit-status">Estado</label>
+              <select id="edit-status" name="status" required>
+                <option value="creating">Creando</option>
+                <option value="online">En línea</option>
+                <option value="exploring">Explorando mundos</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="edit-world">Ubicación o mundo</label>
+              <input id="edit-world" name="world" type="text" maxlength="70">
+            </div>
+            <div class="field">
+              <label for="edit-website">Enlace externo</label>
+              <input id="edit-website" name="website" type="url" maxlength="180" placeholder="https://tusitio.com">
+            </div>
+            <div class="field field-full">
+              <label for="edit-bio">Biografía</label>
+              <textarea id="edit-bio" name="bio" rows="3" required minlength="10" maxlength="180"></textarea>
+              <span class="field-hint"><span id="bio-character-count">0</span>/180 caracteres</span>
+            </div>
+            <div class="field field-full">
+              <label for="edit-accent">Acento de color</label>
+              <select id="edit-accent" name="accent">
+                <option value="violet">Violeta orbital</option>
+                <option value="blue">Azul nebulosa</option>
+                <option value="orange">Naranja solar</option>
+              </select>
+            </div>
+          </div>
+          <p class="dialog-status" id="edit-profile-status" aria-live="polite"></p>
+          <div class="dialog-actions">
+            <button class="button button-outline" type="button" data-close-dialog>Cancelar</button>
+            <button class="button button-primary" type="submit">Guardar cambios</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <dialog class="profile-dialog compose-dialog" id="new-post-dialog" aria-labelledby="post-dialog-title">
+      <div class="dialog-shell">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">LANZA UNA NUEVA SEÑAL</p>
+            <h2 id="post-dialog-title">Nueva publicación</h2>
+          </div>
+          <button class="dialog-close" type="button" data-close-dialog aria-label="Cerrar ventana">×</button>
+        </div>
+        <form id="new-post-form">
+          <div class="field">
+            <label for="post-title">Título</label>
+            <input id="post-title" name="title" type="text" required minlength="3" maxlength="90" placeholder="Ponle nombre a la idea">
+          </div>
+          <div class="field">
+            <label for="post-description">Descripción</label>
+            <textarea id="post-description" name="description" rows="4" required minlength="8" maxlength="600" placeholder="Cuéntanos qué estás imaginando..."></textarea>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="post-category">Categoría</label>
+              <select id="post-category" name="category" required>
+                <option value="Arte / Ilustración">Arte / Ilustración</option>
+                <option value="Noticia">Noticia</option>
+                <option value="Proyecto / Mundo">Proyecto / Mundo</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="post-tags">Etiquetas</label>
+              <input id="post-tags" name="tags" type="text" maxlength="100" placeholder="#ArteDigital, #DevLog">
+            </div>
+          </div>
+          <div class="field">
+            <label for="post-image">Imagen de muestra <span>(opcional, solo vista previa local)</span></label>
+            <input id="post-image" name="image" type="file" accept="image/*">
+          </div>
+          <div class="upload-preview" id="post-image-preview-wrap" hidden>
+            <img id="post-image-preview" alt="Vista previa de la imagen seleccionada">
+          </div>
+          <p class="dialog-status" id="new-post-status" aria-live="polite"></p>
+          <div class="dialog-actions">
+            <button class="button button-outline" type="button" data-close-dialog>Cancelar</button>
+            <button class="button button-primary" type="submit">Publicar en mi muro <span aria-hidden="true">↗</span></button>
+          </div>
+          <p class="local-only-note">La publicación y la imagen solo viven en esta vista de prueba.</p>
+        </form>
+      </div>
+    </dialog>
+
+    <dialog class="profile-dialog connections-dialog" id="connections-dialog" aria-labelledby="connections-title">
+      <div class="dialog-shell">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">PERSONAS QUE INSPIRAN</p>
+            <h2 id="connections-title">Tu comunidad</h2>
+          </div>
+          <button class="dialog-close" type="button" data-close-dialog aria-label="Cerrar ventana">×</button>
+        </div>
+        <div class="connection-tabs" role="group" aria-label="Tipo de conexión">
+          <button class="connection-tab is-active" type="button" data-connections-tab="followers" aria-pressed="true">Seguidores</button>
+          <button class="connection-tab" type="button" data-connections-tab="following" aria-pressed="false">Siguiendo</button>
+        </div>
+        <ul class="connection-list" id="connection-list"></ul>
+        <p class="local-only-note">Lista de perfiles de ejemplo. Los cambios no se guardan.</p>
+      </div>
+    </dialog>
+
+    <dialog class="profile-dialog artwork-dialog" id="artwork-dialog" aria-labelledby="artwork-dialog-title">
+      <div class="artwork-dialog-shell">
+        <button class="dialog-close artwork-close" type="button" data-close-dialog aria-label="Cerrar vista de obra">×</button>
+        <div class="artwork-large art-scene-planet" id="artwork-large" role="img"></div>
+        <div class="artwork-dialog-copy">
+          <p class="eyebrow" id="artwork-dialog-category"></p>
+          <h2 id="artwork-dialog-title"></h2>
+          <p id="artwork-dialog-description"></p>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="profile-toast" id="profile-toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  </body>
+</html>

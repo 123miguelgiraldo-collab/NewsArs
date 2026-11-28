@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111019">
+    <meta name="description" content="Descubre tendencias, obras y creadores en NewsArs.">
+    <title>Explorar — NewsArs</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/social.css">
+    <script src="../assets/js/mock-data.js" defer></script>
+    <script src="../assets/js/common.js" defer></script>
+    <script src="../assets/js/explorar.js" defer></script>
+  </head>
+  <body class="social-page" data-page="explore">
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
+    <header class="site-header social-header">
+      <a class="brand" href="../index.html" aria-label="NewsArs, portada"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a>
+      <nav class="social-nav" aria-label="Navegación principal">
+        <a class="nav-link" data-nav="home" href="../index.html">Portada</a><a class="nav-link" data-nav="feed" href="feed.html">Muro</a><a class="nav-link" data-nav="explore" href="explorar.html">Explorar</a><a class="nav-link" data-nav="messages" href="mensajes.html">Mensajes</a><a class="nav-link" data-nav="notifications" href="notificaciones.html">Notificaciones <span class="nav-count" data-notification-count hidden></span></a><a class="nav-link" data-nav="profile" href="perfil.html">Perfil</a><a class="nav-link" data-nav="settings" href="configuracion.html">Ajustes</a>
+      </nav>
+      <a class="header-cta" href="feed.html"><span>Ir al muro</span><span aria-hidden="true">↗</span></a>
+    </header>
+    <main class="social-shell" id="main-content">
+      <div class="page-title-row">
+        <div><p class="social-eyebrow">HAY MÁS MUNDOS POR DESCUBRIR</p><h1>Explorar<span>.</span></h1><p class="page-intro">Encuentra ideas, artistas y noticias fuera de tu órbita habitual.</p></div>
+      </div>
+      <section class="social-card explore-search-card" aria-label="Búsqueda y tendencias">
+        <label class="search-field" for="explore-query"><span aria-hidden="true">⌕</span><input id="explore-query" type="search" placeholder="Busca #ArteDigital, una obra o un creador..." autocomplete="off"></label>
+        <div class="trending-list explore-tag-list" id="explore-trending-tags" aria-label="Etiquetas populares"></div>
+      </section>
+      <section aria-labelledby="explore-category-title">
+        <div class="explore-section-heading"><h2 id="explore-category-title">Elige una coordenada</h2></div>
+        <div class="explore-categories" id="explore-categories">
+          <button class="explore-category is-active" type="button" data-explore-category="all"><span aria-hidden="true">✳</span><strong>Todo</strong><small>La comunidad completa</small></button>
+          <button class="explore-category" type="button" data-explore-category="art"><span aria-hidden="true">◈</span><strong>Arte</strong><small>Ilustración y conceptos</small></button>
+          <button class="explore-category" type="button" data-explore-category="news"><span aria-hidden="true">◉</span><strong>Noticias</strong><small>Novedades y anuncios</small></button>
+          <button class="explore-category" type="button" data-explore-category="project"><span aria-hidden="true">⌘</span><strong>Proyectos</strong><small>Procesos y mundos</small></button>
+        </div>
+      </section>
+      <div class="social-grid">
+        <section class="social-main" aria-labelledby="trending-title">
+          <div class="explore-section-heading"><h2 id="trending-title">En tendencia ahora</h2><a href="feed.html">Abrir el muro ↗</a></div>
+          <div class="explore-results" id="explore-results" aria-live="polite"></div>
+        </section>
+        <aside class="social-sidebar">
+          <section class="social-card sidebar-card"><div class="sidebar-heading"><h2>Creadores destacados</h2></div><div class="creator-list" id="explore-creators"></div></section>
+          <section class="social-card sidebar-card"><div class="sidebar-heading"><h2>La señal de hoy</h2></div><p class="explore-feature-note" id="explore-feature-note"></p><a class="sidebar-profile-link" href="feed.html">Ver publicaciones <span aria-hidden="true">↗</span></a></section>
+        </aside>
+      </div>
+    </main>
+    <footer class="site-footer social-footer"><a class="brand footer-brand" href="../index.html"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a><p>Construyendo realidades, dibujando mundos.</p><a class="footer-caption" href="feed.html">Ir al muro <span aria-hidden="true">↗</span></a></footer>
+  </body>
+</html>
