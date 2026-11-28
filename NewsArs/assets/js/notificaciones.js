@@ -42,7 +42,7 @@
         readButton.setAttribute("aria-label", `Marcar como leída: ${notification.title}`);
         readButton.addEventListener("click", () => {
           notification.read = true;
-          // TODO [BACKEND]: Actualizar el estado leído en el endpoint PHP / MariaDB.
+          // TODO [BACKEND/BD]: Actualizar el estado leído en el endpoint.
           render();
           window.refreshNewsArsNotificationBadges();
           window.showNewsArsToast("Notificación marcada como leída.");
@@ -76,7 +76,7 @@
     unreadItems.forEach((item) => {
       item.read = true;
     });
-    // TODO [BACKEND]: Marcar notificaciones como leídas mediante PHP / MariaDB.
+    // TODO [BACKEND/BD]: Marcar notificaciones como leídas.
     render();
     window.refreshNewsArsNotificationBadges();
     window.showNewsArsToast(unreadItems.length ? "Todas las notificaciones están leídas." : "No había notificaciones pendientes.");

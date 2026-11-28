@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="assets/css/styles.css">
     <link rel="stylesheet" href="assets/css/social.css">
     <script src="assets/js/mock-data.js" defer></script>
+    <script src="assets/js/session.js" defer></script>
     <script src="assets/js/common.js" defer></script>
     <script src="assets/js/app.js" defer></script>
   </head>
@@ -171,8 +172,8 @@
           <section class="auth-panel" id="login-panel" aria-labelledby="login-switch">
             <form id="login-form" novalidate>
               <div class="field">
-                <label for="login-email">Correo electrónico</label>
-                <input id="login-email" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required>
+                <label for="login-email">Correo o nombre de usuario</label>
+                <input id="login-email" name="email" type="text" autocomplete="username" placeholder="tu@correo.com o usuario" required>
               </div>
               <div class="field">
                 <label for="login-password">Contraseña</label>

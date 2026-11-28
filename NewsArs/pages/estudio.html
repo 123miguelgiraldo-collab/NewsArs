@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111019">
+    <meta name="description" content="Editor creativo multipágina NewsArs para componer, dibujar y editar ideas.">
+    <title>Estudio creativo — NewsArs</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/social.css">
+    <link rel="stylesheet" href="../assets/css/estudio.css">
+    <script src="../assets/js/mock-data.js" defer></script>
+    <script src="../assets/js/session.js" defer></script>
+    <script src="../assets/js/common.js" defer></script>
+    <script src="../assets/js/estudio.js" defer></script>
+  </head>
+  <body class="social-page studio-page" data-page="studio">
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
+    <header class="site-header social-header">
+      <a class="brand" href="../index.html" aria-label="NewsArs, portada">
+        <span class="brand-mark" aria-hidden="true">N<span>.</span></span>
+        <span class="brand-name">News<span>Ars</span></span>
+      </a>
+      <nav class="social-nav" aria-label="Navegación principal">
+        <a class="nav-link" data-nav="home" href="../index.html">Portada</a>
+        <a class="nav-link" data-nav="feed" href="feed.html">Muro</a>
+        <a class="nav-link" data-nav="explore" href="explorar.html">Explorar</a>
+        <a class="nav-link" data-nav="messages" href="mensajes.html">Mensajes</a>
+        <a class="nav-link" data-nav="notifications" href="notificaciones.html">Notificaciones <span class="nav-count" data-notification-count hidden></span></a>
+        <a class="nav-link" data-nav="profile" href="perfil.html">Perfil</a>
+        <a class="nav-link" data-nav="settings" href="configuracion.html">Ajustes</a>
+      </nav>
+      <a class="header-cta" href="feed.html"><span>Volver al muro</span><span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main class="social-shell" id="main-content">
+      <div class="page-title-row studio-title-row">
+        <div>
+          <p class="social-eyebrow">TU TALLER DIGITAL</p>
+          <h1>Estudio creativo<span>.</span></h1>
+          <p class="page-intro">Un espacio de trabajo continuo: compón, dibuja y ajusta cada página sin cambiar de modo.</p>
+        </div>
+        <span class="studio-local-badge"><span aria-hidden="true">✳</span> Proyecto temporal · solo en esta pestaña</span>
+      </div>
+
+      <section class="studio-project-toolbar" aria-label="Proyecto creativo">
+        <label class="project-name-control" for="project-name">
+          <span>Proyecto</span>
+          <input id="project-name" type="text" maxlength="60" value="Mi proyecto creativo" autocomplete="off">
+        </label>
+        <div class="project-summary" aria-live="polite">
+          <span id="project-page-count">1 página</span>
+          <span class="project-summary-divider" aria-hidden="true"></span>
+          <span id="project-layer-count">4 capas</span>
+          <span class="project-summary-divider" aria-hidden="true"></span>
+          <span id="project-format-label">Post cuadrado</span>
+        </div>
+      </section>
+
+      <div class="studio-workspace">
+        <div class="studio-main-column">
+          <section class="studio-stage-card" aria-label="Lienzo de trabajo">
+            <div class="studio-stage-toolbar">
+              <div class="canvas-mode-group" role="group" aria-label="Herramienta del lienzo">
+                <button class="canvas-mode-button is-active" type="button" data-canvas-mode="select" aria-pressed="true">Seleccionar</button>
+                <button class="canvas-mode-button" type="button" data-canvas-mode="draw" aria-pressed="false">Dibujar</button>
+                <button class="canvas-mode-button" type="button" data-canvas-mode="erase" aria-pressed="false">Borrador</button>
+              </div>
+              <label class="page-format-control" for="active-page-format">
+                <span>Formato</span>
+                <select id="active-page-format">
+                  <option value="post">Post cuadrado</option>
+                  <option value="story">Historia vertical</option>
+                  <option value="banner">Banner horizontal</option>
+                </select>
+              </label>
+              <div class="stage-toolbar-actions">
+                <button class="studio-quiet-button" id="preview-export" type="button">Vista previa PNG</button>
+                <button class="studio-publish-button" id="send-to-wall" type="button">Enviar al muro <span aria-hidden="true">↗</span></button>
+              </div>
+            </div>
+            <div class="studio-canvas-wrap">
+              <canvas id="composition-canvas" width="1200" height="1200" aria-label="Lienzo activo; selecciona capas o cambia a dibujar para trazar"></canvas>
+            </div>
+            <div class="studio-stage-footer">
+              <span id="studio-status" role="status" aria-live="polite">Página lista para personalizar.</span>
+              <span>Las páginas y trazos se mantienen en memoria mientras editas.</span>
+            </div>
+          </section>
+
+          <section class="studio-pages-panel" aria-labelledby="pages-title">
+            <div class="studio-pages-heading">
+              <div>
+                <p class="tool-eyebrow">TU PROYECTO</p>
+                <h2 id="pages-title">Páginas</h2>
+              </div>
+              <button class="add-page-button" id="open-page-dialog" type="button"><span aria-hidden="true">＋</span> Agregar página</button>
+            </div>
+            <div class="page-strip" id="page-strip" role="list" aria-label="Páginas del proyecto"></div>
+          </section>
+        </div>
+
+        <aside class="studio-tools-card" aria-label="Herramientas del editor">
+          <section class="studio-tool-section">
+            <div class="tool-section-heading">
+              <div><p class="tool-eyebrow">01 · COMPONER</p><h2>Plantillas y elementos</h2></div>
+            </div>
+            <div class="template-grid" role="group" aria-label="Plantillas base">
+              <button class="template-choice is-selected" type="button" data-template="news" aria-pressed="true">
+                <span class="template-preview template-news" aria-hidden="true"></span><span>Noticia de comunidad</span>
+              </button>
+              <button class="template-choice" type="button" data-template="art" aria-pressed="false">
+                <span class="template-preview template-art" aria-hidden="true"></span><span>Obra / Ilustración</span>
+              </button>
+              <button class="template-choice" type="button" data-template="cover" aria-pressed="false">
+                <span class="template-preview template-cover" aria-hidden="true"></span><span>Portada / Banner</span>
+              </button>
+            </div>
+            <form class="studio-add-text" id="add-text-form">
+              <label class="studio-label" for="new-layer-text">Añadir texto editable</label>
+              <textarea id="new-layer-text" name="text" rows="2" maxlength="100" placeholder="Escribe una frase para tu diseño"></textarea>
+              <button class="studio-tool-button" type="submit">＋ Añadir texto</button>
+            </form>
+            <div class="studio-control-group">
+              <span class="studio-label">Formas, marcos y stickers</span>
+              <div class="tool-button-grid">
+                <button class="studio-tool-button" type="button" data-add-element="rectangle">▰ Rectángulo</button>
+                <button class="studio-tool-button" type="button" data-add-element="roundedRectangle">▰ Redondeado</button>
+                <button class="studio-tool-button" type="button" data-add-element="circle">◯ Círculo</button>
+                <button class="studio-tool-button" type="button" data-add-element="ellipse">⬭ Elipse</button>
+                <button class="studio-tool-button" type="button" data-add-element="triangle">△ Triángulo</button>
+                <button class="studio-tool-button" type="button" data-add-element="diamond">◇ Rombo</button>
+                <button class="studio-tool-button" type="button" data-add-element="star">☆ Estrella</button>
+                <button class="studio-tool-button" type="button" data-add-element="hexagon">⬡ Hexágono</button>
+                <button class="studio-tool-button" type="button" data-add-element="arrow">➜ Flecha</button>
+                <button class="studio-tool-button" type="button" data-add-element="line">／ Línea</button>
+                <button class="studio-tool-button" type="button" data-add-element="frame">▢ Marco</button>
+                <button class="studio-tool-button" type="button" data-add-sticker="✦">✦ Estrella</button>
+                <button class="studio-tool-button" type="button" data-add-sticker="✳">✳ Destello</button>
+                <button class="studio-tool-button" type="button" data-add-sticker="↗">↗ Sticker</button>
+              </div>
+              <button class="studio-tool-button studio-image-button" id="choose-local-image" type="button">＋ Añadir imagen local</button>
+              <input id="local-image-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            </div>
+          </section>
+
+          <section class="studio-tool-section">
+            <div class="tool-section-heading">
+              <div><p class="tool-eyebrow">02 · COLOR Y TRAZO</p><h2>Paleta creativa</h2></div>
+              <span class="active-color-preview" id="active-color-preview" aria-hidden="true"></span>
+            </div>
+            <div class="color-palette" id="color-palette" aria-label="Paleta organizada por tonos"></div>
+            <div class="recent-colors-section">
+              <span class="studio-label">Colores recientes</span>
+              <div class="recent-colors" id="recent-colors" aria-label="Colores usados recientemente"></div>
+            </div>
+            <div class="color-apply-row">
+              <label class="studio-label" for="color-target">Aplicar color a</label>
+              <select class="studio-select" id="color-target">
+                <option value="draw">Próximo trazo</option>
+                <option value="layer">Capa seleccionada</option>
+                <option value="background">Fondo de página</option>
+              </select>
+              <div class="color-action-row">
+                <label class="custom-color-control" for="custom-color">
+                  <span>Color libre</span><input id="custom-color" type="color" value="#bd9cff">
+                </label>
+                <button class="studio-tool-button" id="apply-color" type="button">Aplicar color</button>
+              </div>
+              <button class="studio-text-button" id="reset-background" type="button">Quitar fondo de página</button>
+            </div>
+            <label class="studio-range-label" for="brush-size"><span>Grosor del trazo</span><output id="brush-size-value">12 px</output></label>
+            <input id="brush-size" type="range" min="1" max="60" value="12">
+            <div class="drawing-action-grid">
+              <button class="studio-tool-button" type="button" id="undo-drawing">↶ Deshacer</button>
+              <button class="studio-tool-button" type="button" id="redo-drawing">↷ Rehacer</button>
+              <button class="studio-tool-button" type="button" id="clear-drawing">Limpiar trazos</button>
+            </div>
+          </section>
+
+          <section class="studio-tool-section">
+            <div class="tool-section-heading">
+              <div><p class="tool-eyebrow">03 · ORGANIZAR</p><h2>Capas de la página</h2></div>
+            </div>
+            <ul class="layer-list" id="layer-list" aria-label="Capas de la página activa"></ul>
+            <div class="layer-order-controls">
+              <button class="studio-tool-button" type="button" data-layer-move="back">Enviar atrás</button>
+              <button class="studio-tool-button" type="button" data-layer-move="front">Traer adelante</button>
+            </div>
+            <label class="studio-label" for="selected-layer">Capa seleccionada</label>
+            <select class="studio-select" id="selected-layer"><option value="">Selecciona una capa</option></select>
+            <label class="studio-label" for="selected-layer-text">Texto editable</label>
+            <textarea id="selected-layer-text" rows="2" maxlength="100" disabled></textarea>
+            <label class="studio-range-label" for="layer-x"><span>Posición horizontal</span><output id="layer-x-value">0%</output></label>
+            <input id="layer-x" type="range" min="0" max="100" value="0" disabled>
+            <label class="studio-range-label" for="layer-y"><span>Posición vertical</span><output id="layer-y-value">0%</output></label>
+            <input id="layer-y" type="range" min="0" max="100" value="0" disabled>
+            <label class="studio-range-label" for="layer-size"><span>Tamaño</span><output id="layer-size-value">0</output></label>
+            <input id="layer-size" type="range" min="5" max="180" value="40" disabled>
+            <label class="studio-range-label" for="layer-opacity"><span>Opacidad</span><output id="layer-opacity-value">100%</output></label>
+            <input id="layer-opacity" type="range" min="0" max="100" value="100" disabled>
+            <label class="studio-label" for="layer-align">Alineación del texto</label>
+            <select class="studio-select" id="layer-align" disabled>
+              <option value="left">Izquierda</option>
+              <option value="center">Centro</option>
+              <option value="right">Derecha</option>
+            </select>
+            <label class="studio-label" for="layer-color">Color de la capa</label>
+            <input class="studio-color-input" id="layer-color" type="color" value="#f6f1ff" disabled>
+            <div class="layer-order-controls edit-layer-controls">
+              <button class="studio-tool-button" type="button" id="duplicate-layer" disabled>▣ Duplicar capa</button>
+              <button class="studio-tool-button delete-layer-button" type="button" id="delete-layer" disabled>Eliminar capa</button>
+            </div>
+          </section>
+
+          <section class="studio-tool-section">
+            <div class="tool-section-heading">
+              <div><p class="tool-eyebrow">04 · AJUSTAR</p><h2>Filtros de página</h2></div>
+            </div>
+            <label class="studio-range-label" for="filter-brightness"><span>Brillo</span><output id="filter-brightness-value">100%</output></label>
+            <input id="filter-brightness" type="range" min="50" max="150" value="100">
+            <label class="studio-range-label" for="filter-contrast"><span>Contraste</span><output id="filter-contrast-value">100%</output></label>
+            <input id="filter-contrast" type="range" min="50" max="150" value="100">
+            <label class="studio-range-label" for="filter-saturation"><span>Saturación</span><output id="filter-saturation-value">100%</output></label>
+            <input id="filter-saturation" type="range" min="0" max="180" value="100">
+            <label class="studio-range-label" for="filter-grayscale"><span>Escala de grises</span><output id="filter-grayscale-value">0%</output></label>
+            <input id="filter-grayscale" type="range" min="0" max="100" value="0">
+            <button class="studio-tool-button reset-filters-button" type="button" id="reset-filters">Restablecer filtros</button>
+          </section>
+        </aside>
+      </div>
+
+      <p class="local-demo-note studio-footer-note">NewsArs Studio es un prototipo local. Los cambios se mantienen solo en memoria; no se suben archivos ni se guardan en una base de datos.</p>
+    </main>
+
+    <footer class="site-footer social-footer">
+      <a class="brand footer-brand" href="../index.html"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a>
+      <p>Construyendo realidades, dibujando mundos.</p>
+      <a class="footer-caption" href="feed.html">Volver al muro <span aria-hidden="true">↗</span></a>
+    </footer>
+
+    <dialog class="studio-dialog" id="page-dialog" aria-labelledby="page-dialog-title">
+      <form class="studio-dialog-shell" id="new-pages-form">
+        <div class="studio-preview-heading">
+          <div><p class="social-eyebrow">CREAR PÁGINAS</p><h2 id="page-dialog-title">Añade páginas al proyecto</h2></div>
+          <button class="studio-preview-close" type="button" data-close-page-dialog aria-label="Cerrar ventana">×</button>
+        </div>
+        <label class="studio-label" for="page-quantity">Cantidad de páginas</label>
+        <input class="studio-number-input" id="page-quantity" name="quantity" type="number" min="1" max="50" value="1" required>
+        <label class="studio-label" for="new-page-format">Formato de las nuevas páginas</label>
+        <select class="studio-select" id="new-page-format" name="format">
+          <option value="post">Post cuadrado</option>
+          <option value="story">Historia vertical</option>
+          <option value="banner">Banner horizontal</option>
+        </select>
+        <p class="local-demo-note">Puedes añadir hasta 50 páginas de muestra en este proyecto temporal.</p>
+        <div class="studio-preview-actions">
+          <button class="social-button" type="button" data-close-page-dialog>Cancelar</button>
+          <button class="social-button social-button-primary" type="submit">Crear páginas</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="studio-dialog studio-preview-dialog" id="studio-preview-dialog" aria-labelledby="studio-preview-title">
+      <div class="studio-dialog-shell">
+        <div class="studio-preview-heading">
+          <div><p class="social-eyebrow">VISTA PREVIA LOCAL</p><h2 id="studio-preview-title">Tu página está lista.</h2></div>
+          <button class="studio-preview-close" type="button" data-close-preview aria-label="Cerrar vista previa">×</button>
+        </div>
+        <img id="studio-preview-image" alt="Vista previa del diseño exportable como PNG">
+        <div class="studio-preview-actions">
+          <a class="social-button social-button-primary" id="download-preview" download="newsars-diseno.png">Descargar PNG</a>
+          <button class="social-button" type="button" data-close-preview>Seguir editando</button>
+        </div>
+        <p class="local-demo-note">La imagen se genera en tu navegador y no se envía a NewsArs.</p>
+      </div>
+    </dialog>
+  </body>
+</html>

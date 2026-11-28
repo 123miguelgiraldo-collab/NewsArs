@@ -107,7 +107,7 @@
     react.addEventListener("click", () => {
       post.liked = !post.liked;
       post.reactions += post.liked ? 1 : -1;
-      // TODO [BACKEND]: Guardar o retirar la reacción mediante el endpoint PHP / MariaDB.
+      // TODO [BACKEND/BD]: Guardar o retirar la reacción mediante el endpoint.
       renderFeed();
     });
     const save = make("button", "feed-action", `${post.saved ? "▣" : "▢"} ${post.saved ? "Guardado" : "Guardar"}`);
@@ -115,7 +115,7 @@
     save.setAttribute("aria-pressed", String(Boolean(post.saved)));
     save.addEventListener("click", () => {
       post.saved = !post.saved;
-      // TODO [BACKEND]: Sincronizar la colección guardada con PHP / MariaDB.
+      // TODO [BACKEND/BD]: Sincronizar la colección guardada con el backend.
       renderFeed();
       window.showNewsArsToast(post.saved ? "Guardado en tu colección de prueba." : "Quitado de guardados.");
     });
@@ -123,7 +123,7 @@
     share.type = "button";
     share.addEventListener("click", () => {
       post.shares += 1;
-      // TODO [BACKEND]: Crear un enlace compartible desde el servidor.
+      // TODO [BACKEND/BD]: Crear un enlace compartible desde el servidor.
       renderFeed();
       window.showNewsArsToast("Publicación compartida en esta demostración.");
     });
@@ -153,7 +153,12 @@
         return;
       }
       post.comments.push({ author: mockData.currentUser.name, text });
-      // TODO [BACKEND]: Enviar el comentario a PHP / MariaDB (tabla publicaciones).
+      window.newsArsSession.record("Comentario", {
+        postId: post.id,
+        postTitle: post.title,
+        text,
+      });
+      // TODO [BACKEND/BD]: Enviar el comentario al backend (tabla publicaciones).
       renderFeed();
       const updatedComments = feedList.querySelector(`[data-post-id="${post.id}"] .feed-comments`);
       if (updatedComments) updatedComments.open = true;
@@ -203,7 +208,7 @@
       follow.setAttribute("aria-pressed", String(creator.followed));
       follow.addEventListener("click", () => {
         creator.followed = !creator.followed;
-        // TODO [BACKEND]: Registrar el seguimiento en PHP / MariaDB (tabla seguidores).
+        // TODO [BACKEND/BD]: Registrar el seguimiento (tabla seguidores).
         renderCreators();
         window.showNewsArsToast(creator.followed ? `Ahora sigues a ${creator.name}.` : `Dejaste de seguir a ${creator.name}.`);
       });
@@ -275,8 +280,15 @@
       shares: 0,
       comments: [],
     });
+    window.newsArsSession.record("Nueva publicación", {
+      title: form.elements.title.value.trim(),
+      description: form.elements.description.value.trim(),
+      category: form.elements.category.value,
+      tags,
+      imageSelected: Boolean(pendingImageUrl),
+    });
     pendingImageUrl = "";
-    // TODO [BACKEND]: Enviar publicación e imagen a PHP / MariaDB (tabla publicaciones).
+    // TODO [BACKEND/BD]: Enviar publicación e imagen (tabla publicaciones).
     activeFilter = "all";
     document.querySelectorAll("[data-feed-filter]").forEach((button) => {
       const active = button.dataset.feedFilter === activeFilter;
@@ -316,6 +328,34 @@
   });
   const initialQuery = new URLSearchParams(window.location.search).get("q");
   if (initialQuery) search.value = initialQuery;
+
+  const studioPosts = window.newsArsSession.getEvents()
+    .filter((entry) => entry.type === "Publicación simulada desde estudio")
+    .reverse()
+    .map((entry, index) => {
+      const details = entry.details;
+      return {
+        id: `studio-demo-${details.createdAt || index}`,
+        type: "art",
+        title: details.title,
+        description: details.description,
+        author: {
+          name: details.authorName,
+          handle: details.authorHandle,
+          initials: details.authorInitials,
+          role: details.authorRole,
+        },
+        date: details.createdAt,
+        tags: ["#NewsArsStudio", "#Creación"],
+        art: "orbit",
+        reactions: 0,
+        liked: false,
+        saved: false,
+        shares: 0,
+        comments: [],
+      };
+    });
+  mockData.feedPosts.unshift(...studioPosts);
 
   window.addEventListener("beforeunload", () => objectUrls.forEach((url) => URL.revokeObjectURL(url)));
   renderTrends();

@@ -1,5 +1,39 @@
 "use strict";
 
+const analyticsDaily = Array.from({ length: 45 }, (_, index) => {
+  const date = new Date(Date.UTC(2026, 9, 15 + index)).toISOString().slice(0, 10);
+  const pulse = (index * 7) % 17;
+  return {
+    date,
+    categories: {
+      news: {
+        reach: 54 + pulse * 4,
+        impressions: 90 + pulse * 7,
+        reactions: 8 + pulse,
+        comments: 2 + (pulse % 4),
+        saves: 3 + (pulse % 5),
+        followers: pulse % 3,
+      },
+      art: {
+        reach: 82 + pulse * 5,
+        impressions: 132 + pulse * 9,
+        reactions: 15 + pulse * 2,
+        comments: 3 + (pulse % 6),
+        saves: 7 + (pulse % 8),
+        followers: 1 + (pulse % 4),
+      },
+      project: {
+        reach: 63 + pulse * 3,
+        impressions: 108 + pulse * 6,
+        reactions: 10 + pulse,
+        comments: 4 + (pulse % 5),
+        saves: 5 + (pulse % 6),
+        followers: pulse % 4,
+      },
+    },
+  };
+});
+
 window.mockData = {
   currentUser: { name: "Inés Rivera", handle: "ines.rivera", initials: "IR", role: "Ilustradora 2D", color: "#a68aff" },
   featuredPosts: [
@@ -185,5 +219,82 @@ window.mockData = {
     accent: "violet",
     reduceMotion: false,
     highContrast: false,
+  },
+  analytics: {
+    daily: analyticsDaily,
+    posts: [
+      {
+        id: "analytics-auroras",
+        title: "Donde nacen las auroras quietas",
+        category: "art",
+        date: "2026-11-25",
+        reach: 1840,
+        impressions: 2960,
+        reactions: 86,
+        comments: 14,
+        saves: 41,
+        followers: 23,
+      },
+      {
+        id: "analytics-launch",
+        title: "Convocatoria: ciudades posibles",
+        category: "news",
+        date: "2026-11-22",
+        reach: 1560,
+        impressions: 2480,
+        reactions: 74,
+        comments: 21,
+        saves: 28,
+        followers: 18,
+      },
+      {
+        id: "analytics-orbit",
+        title: "Bitácora de una estación orbital",
+        category: "project",
+        date: "2026-11-20",
+        reach: 1210,
+        impressions: 1930,
+        reactions: 63,
+        comments: 12,
+        saves: 35,
+        followers: 16,
+      },
+      {
+        id: "analytics-forest",
+        title: "El bosque que escucha",
+        category: "art",
+        date: "2026-11-17",
+        reach: 990,
+        impressions: 1540,
+        reactions: 53,
+        comments: 9,
+        saves: 26,
+        followers: 11,
+      },
+      {
+        id: "analytics-futures",
+        title: "Encuentro: relatos para el futuro",
+        category: "news",
+        date: "2026-11-12",
+        reach: 880,
+        impressions: 1390,
+        reactions: 39,
+        comments: 11,
+        saves: 17,
+        followers: 8,
+      },
+      {
+        id: "analytics-city",
+        title: "Una ciudad que flota",
+        category: "project",
+        date: "2026-11-08",
+        reach: 740,
+        impressions: 1180,
+        reactions: 32,
+        comments: 8,
+        saves: 19,
+        followers: 7,
+      },
+    ],
   },
 };

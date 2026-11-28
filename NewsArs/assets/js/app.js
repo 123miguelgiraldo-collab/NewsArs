@@ -11,6 +11,11 @@ const authSwitches = {
   register: document.querySelector("#register-switch"),
 };
 
+const privacyNote = document.querySelector(".privacy-note");
+if (privacyNote && window.newsArsSession.isApiMode()) {
+  privacyNote.textContent = "Modo PHP activo: tus datos se envían al servidor configurado.";
+}
+
 function showAuthMode(mode) {
   if (!Object.prototype.hasOwnProperty.call(authPanels, mode)) {
     return;
@@ -121,7 +126,7 @@ function addFeedLink(status, message) {
   status.append(link);
 }
 
-document.querySelector("#login-form").addEventListener("submit", (event) => {
+document.querySelector("#login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
 
@@ -129,15 +134,39 @@ document.querySelector("#login-form").addEventListener("submit", (event) => {
     return;
   }
 
-  // TODO [BACKEND]: Conectar aquí con el endpoint PHP de inicio de sesión.
-  // Esta demo valida en el navegador; no envía ni guarda los datos ingresados.
+  const email = form.elements.email.value.trim();
+  if (window.newsArsSession.isApiMode()) {
+    try {
+      const user = await window.newsArsSession.login({
+        email,
+        password: form.elements.password.value,
+      });
+      window.newsArsSession.record("Inicio de sesión", {
+        email,
+        resultado: "Sesión PHP iniciada",
+      });
+      addFeedLink(form.querySelector(".form-status"), `Bienvenido, ${user.name}.`);
+    } catch (error) {
+      const status = form.querySelector(".form-status");
+      status.textContent = error.message;
+      status.classList.add("is-error");
+    }
+    return;
+  }
+
+  // TODO [BACKEND/BD]: Validar sesión y permisos reales en servidor y MariaDB.
+  window.newsArsSession.record("Inicio de sesión", {
+    email,
+    resultado: "Validación simulada en el navegador",
+  });
+  window.newsArsSession.activate(mockData.currentUser);
   addFeedLink(
     form.querySelector(".form-status"),
-    "Prueba completada: los campos son válidos. No se inició sesión ni se guardaron los datos.",
+    "Sesión de prueba iniciada. No se enviaron ni guardaron tus credenciales.",
   );
 });
 
-document.querySelector("#register-form").addEventListener("submit", (event) => {
+document.querySelector("#register-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
 
@@ -145,11 +174,54 @@ document.querySelector("#register-form").addEventListener("submit", (event) => {
     return;
   }
 
-  // TODO [BACKEND]: Conectar aquí con el endpoint PHP de registro y MariaDB.
-  // No persistas datos en esta interfaz de prueba; integra el envío en una etapa posterior.
+  const name = form.elements.name.value.trim();
+  const email = form.elements.email.value.trim();
+  if (window.newsArsSession.isApiMode()) {
+    try {
+      const user = await window.newsArsSession.register({
+        name,
+        email,
+        password: form.elements.password.value,
+      });
+      window.newsArsSession.record("Registro", {
+        name: user.name,
+        email: user.email,
+        handle: user.handle,
+        resultado: "Cuenta registrada en MariaDB",
+      });
+      addFeedLink(form.querySelector(".form-status"), `Cuenta creada. Bienvenido, ${user.name}.`);
+    } catch (error) {
+      const status = form.querySelector(".form-status");
+      status.textContent = error.message;
+      status.classList.add("is-error");
+    }
+    return;
+  }
+
+  const handleBase = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ".")
+    .replace(/^\.+|\.+$/g, "")
+    .slice(0, 24) || "creador";
+  const handle = handleBase.length >= 3 ? handleBase : `${handleBase}.na`;
+  // TODO [BACKEND/BD]: Validar sesión y permisos reales en servidor y MariaDB.
+  window.newsArsSession.record("Registro", {
+    name,
+    email,
+    handle,
+    resultado: "Cuenta simulada; no se guardó la contraseña",
+  });
+  window.newsArsSession.activate({
+    name,
+    handle,
+    initials: name.split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase(),
+    role: "Creador NewsArs",
+  });
   addFeedLink(
     form.querySelector(".form-status"),
-    "Prueba completada: el formulario es válido. No se creó una cuenta ni se guardaron los datos.",
+    "Cuenta de prueba creada y sesión iniciada en esta pestaña.",
   );
 });
 
@@ -205,9 +277,14 @@ function renderFeaturedPosts() {
       reaction.setAttribute("aria-pressed", String(post.liked));
       reaction.querySelector(".heart-icon").textContent = post.liked ? "♥" : "♡";
       reaction.querySelector(".reaction-count").textContent = String(post.reactions);
-      // TODO [BACKEND]: Guardar la reacción a la publicación en PHP / MariaDB.
+      // TODO [BACKEND/BD]: Guardar la reacción a la publicación.
     });
   });
 }
 
 renderFeaturedPosts();
+
+const requestedAuthMode = new URLSearchParams(window.location.search).get("auth");
+if (requestedAuthMode === "login" || requestedAuthMode === "register") {
+  showAuthMode(requestedAuthMode);
+}

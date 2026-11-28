@@ -69,7 +69,7 @@
     });
     settings.accent = selectedAccent;
     applyAppearance();
-    // TODO [BACKEND]: Guardar las preferencias en PHP / MariaDB con validación del servidor.
+    // TODO [BACKEND/BD]: Guardar las preferencias con validación del servidor.
     document.querySelector("#settings-status").textContent = "Preferencias aplicadas en esta vista. No se guardaron.";
     window.showNewsArsToast("Ajustes aplicados temporalmente.");
   });

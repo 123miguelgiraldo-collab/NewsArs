@@ -177,6 +177,15 @@ window.mockData.profile = {
   },
 };
 const mockUserData = window.mockData.profile;
+const signedInUser = window.newsArsSession.getUser();
+if (signedInUser && mockUserData.profiles.self) {
+  Object.assign(mockUserData.profiles.self, {
+    name: signedInUser.name,
+    handle: signedInUser.handle,
+    initials: signedInUser.initials,
+    role: signedInUser.role,
+  });
+}
 
 const palette = {
   violet: { accent: "#b89cff", soft: "rgba(184, 156, 255, 0.13)", line: "rgba(184, 156, 255, 0.25)" },
@@ -388,7 +397,7 @@ function createPostCard(post, profile) {
     reaction.setAttribute("aria-pressed", String(post.liked));
     reaction.setAttribute("aria-label", `${post.liked ? "Quitar reacción" : "Reaccionar a"}: ${post.title}`);
     refreshStats(profile);
-    // TODO [BACKEND]: Enviar la reacción a PHP / MariaDB.
+    // TODO [BACKEND/BD]: Enviar la reacción.
   });
   actions.append(reaction);
 
@@ -404,7 +413,7 @@ function createPostCard(post, profile) {
       });
       renderPosts(profile);
       showToast(shouldPin ? "Publicación fijada en la parte superior del muro." : "Publicación desfijada.");
-      // TODO [BACKEND]: Guardar la publicación fijada en PHP / MariaDB.
+      // TODO [BACKEND/BD]: Guardar la publicación fijada.
     });
     actions.append(pinButton);
   }
@@ -711,6 +720,8 @@ document.querySelector("#edit-profile-form").addEventListener("submit", (event) 
   const profile = currentProfile();
   const previousAvatarUrl = profile.avatarUrl;
   const previousBannerUrl = profile.bannerUrl;
+  const avatarChanged = Boolean(pendingAvatarUrl);
+  const bannerChanged = Boolean(pendingBannerUrl);
   profile.name = form.elements.name.value.trim();
   profile.handle = handle;
   profile.role = form.elements.role.value.trim();
@@ -730,7 +741,23 @@ document.querySelector("#edit-profile-form").addEventListener("submit", (event) 
     releaseObjectUrl(previousBannerUrl);
   }
 
-  // TODO [BACKEND]: Enviar actualización a PHP / MariaDB (tabla usuarios).
+  window.newsArsSession.record("Edición de perfil", {
+    name: profile.name,
+    handle: profile.handle,
+    role: profile.role,
+    world: profile.world,
+    bio: profile.bio,
+    website: profile.website,
+    avatarSelected: avatarChanged,
+    bannerSelected: bannerChanged,
+  });
+  window.newsArsSession.updateUser({
+    name: profile.name,
+    handle: profile.handle,
+    initials: initialsFromName(profile.name),
+    role: profile.role,
+  });
+  // TODO [BACKEND/BD]: Enviar actualización (tabla usuarios).
   renderProfile();
   document.querySelector("#edit-profile-dialog").close();
   showToast("Perfil actualizado en esta sesión de prueba; los cambios no se guardaron.");
@@ -789,9 +816,16 @@ document.querySelector("#new-post-form").addEventListener("submit", (event) => {
     isPinned: false,
     comments: [],
   });
+  window.newsArsSession.record("Nueva publicación desde perfil", {
+    title: form.elements.title.value.trim(),
+    description: form.elements.description.value.trim(),
+    category: form.elements.category.value,
+    tags,
+    imageSelected: Boolean(pendingPostImageUrl),
+  });
   pendingPostImageUrl = "";
 
-  // TODO [BACKEND]: Enviar publicación e imagen a PHP / MariaDB (tabla publicaciones).
+  // TODO [BACKEND/BD]: Enviar publicación e imagen (tabla publicaciones).
   renderPosts(profile);
   setActiveTab("wall", false);
   document.querySelector("#new-post-dialog").close();
@@ -819,11 +853,17 @@ document.querySelector("#follow-button").addEventListener("click", () => {
   profile.metrics.followers += profile.isFollowing ? 1 : -1;
   renderProfileHeader(profile);
   showToast(profile.isFollowing ? `Ahora sigues a ${profile.name}.` : `Dejaste de seguir a ${profile.name}.`);
-  // TODO [BACKEND]: Enviar la relación de seguimiento a PHP / MariaDB (tabla seguidores).
+  // TODO [BACKEND/BD]: Enviar la relación de seguimiento (tabla seguidores).
 });
 
 document.querySelector("#message-button").addEventListener("click", () => {
-  showToast("La mensajería se habilitará en una próxima etapa.");
+  const creator = window.mockData.creators.find((item) => item.handle === currentProfile().handle);
+  const conversation = creator && window.mockData.conversations.find((item) => item.userId === creator.id);
+  if (!conversation) {
+    showToast("No hay una conversación de prueba disponible para este perfil.");
+    return;
+  }
+  window.location.href = `mensajes.html?conversation=${encodeURIComponent(conversation.id)}`;
 });
 
 function openArtwork(work) {
@@ -863,7 +903,7 @@ function renderConnections() {
       profile.metrics.following += person.followedByMe ? 1 : -1;
       renderConnections();
       refreshStats(profile);
-      // TODO [BACKEND]: Sincronizar la relación con PHP / MariaDB (tabla seguidores).
+      // TODO [BACKEND/BD]: Sincronizar la relación (tabla seguidores).
     });
     item.append(avatar, info, button);
     list.append(item);

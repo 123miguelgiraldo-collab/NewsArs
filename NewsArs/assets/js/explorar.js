@@ -78,7 +78,7 @@
       button.setAttribute("aria-pressed", String(creator.followed));
       button.addEventListener("click", () => {
         creator.followed = !creator.followed;
-        // TODO [BACKEND]: Guardar la relación en PHP / MariaDB (tabla seguidores).
+        // TODO [BACKEND/BD]: Guardar la relación (tabla seguidores).
         renderCreators();
         window.showNewsArsToast(creator.followed ? `Ahora sigues a ${creator.name}.` : `Dejaste de seguir a ${creator.name}.`);
       });

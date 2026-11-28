@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111019">
+    <meta name="description" content="Estadísticas de ejemplo para entender el rendimiento de tus publicaciones en NewsArs.">
+    <title>Estadísticas — NewsArs</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="../assets/css/social.css">
+    <link rel="stylesheet" href="../assets/css/estadisticas.css">
+    <script src="../assets/js/mock-data.js" defer></script>
+    <script src="../assets/js/session.js" defer></script>
+    <script src="../assets/js/common.js" defer></script>
+    <script src="../assets/js/estadisticas.js" defer></script>
+  </head>
+  <body class="social-page statistics-page" data-page="statistics">
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
+    <header class="site-header social-header">
+      <a class="brand" href="../index.html" aria-label="NewsArs, portada">
+        <span class="brand-mark" aria-hidden="true">N<span>.</span></span>
+        <span class="brand-name">News<span>Ars</span></span>
+      </a>
+      <nav class="social-nav" aria-label="Navegación principal">
+        <a class="nav-link" data-nav="home" href="../index.html">Portada</a>
+        <a class="nav-link" data-nav="feed" href="feed.html">Muro</a>
+        <a class="nav-link" data-nav="explore" href="explorar.html">Explorar</a>
+        <a class="nav-link" data-nav="messages" href="mensajes.html">Mensajes</a>
+        <a class="nav-link" data-nav="notifications" href="notificaciones.html">Notificaciones <span class="nav-count" data-notification-count hidden></span></a>
+        <a class="nav-link" data-nav="profile" href="perfil.html">Perfil</a>
+        <a class="nav-link" data-nav="settings" href="configuracion.html">Ajustes</a>
+      </nav>
+      <a class="header-cta" href="estudio.html"><span>Abrir el estudio</span><span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main class="social-shell" id="main-content">
+      <div class="page-title-row stats-title-row">
+        <div>
+          <p class="social-eyebrow">EL PULSO DE TUS IDEAS</p>
+          <h1>Estadísticas<span>.</span></h1>
+          <p class="page-intro">Una lectura clara del alcance y la conversación que generan tus publicaciones.</p>
+        </div>
+        <span class="stats-demo-badge"><span aria-hidden="true">◷</span> Datos de prueba · últimos 45 días</span>
+      </div>
+
+      <section class="stats-filters social-card" aria-label="Filtros de estadísticas">
+        <div class="filter-control">
+          <span class="stats-filter-label">Periodo</span>
+          <div class="filter-row" role="group" aria-label="Filtrar por periodo">
+            <button class="filter-chip" type="button" data-stats-range="7" aria-pressed="false">7 días</button>
+            <button class="filter-chip is-active" type="button" data-stats-range="30" aria-pressed="true">30 días</button>
+            <button class="filter-chip" type="button" data-stats-range="all" aria-pressed="false">Todo</button>
+          </div>
+        </div>
+        <div class="filter-control">
+          <span class="stats-filter-label">Categoría</span>
+          <div class="filter-row" role="group" aria-label="Filtrar por categoría">
+            <button class="filter-chip is-active" type="button" data-stats-category="all" aria-pressed="true">Todas</button>
+            <button class="filter-chip" type="button" data-stats-category="news" aria-pressed="false">Noticias</button>
+            <button class="filter-chip" type="button" data-stats-category="art" aria-pressed="false">Arte</button>
+            <button class="filter-chip" type="button" data-stats-category="project" aria-pressed="false">Proyectos</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats-kpi-grid" aria-label="Indicadores clave" aria-live="polite">
+        <article class="stats-kpi-card kpi-reach"><span>Alcance total</span><strong id="kpi-reach">0</strong><small>Personas únicas estimadas</small><span class="kpi-icon" aria-hidden="true">◎</span></article>
+        <article class="stats-kpi-card kpi-impressions"><span>Impresiones</span><strong id="kpi-impressions">0</strong><small>Veces que se mostró tu contenido</small><span class="kpi-icon" aria-hidden="true">◉</span></article>
+        <article class="stats-kpi-card kpi-reactions"><span>Reacciones</span><strong id="kpi-reactions">0</strong><small>Respuestas a tus publicaciones</small><span class="kpi-icon" aria-hidden="true">♡</span></article>
+        <article class="stats-kpi-card kpi-comments"><span>Comentarios</span><strong id="kpi-comments">0</strong><small>Conversaciones iniciadas</small><span class="kpi-icon" aria-hidden="true">↳</span></article>
+        <article class="stats-kpi-card kpi-saves"><span>Guardados</span><strong id="kpi-saves">0</strong><small>Ideas que la comunidad conserva</small><span class="kpi-icon" aria-hidden="true">▣</span></article>
+        <article class="stats-kpi-card kpi-followers"><span>Nuevos seguidores</span><strong id="kpi-followers">0</strong><small>Personas que se sumaron</small><span class="kpi-icon" aria-hidden="true">＋</span></article>
+        <article class="stats-kpi-card kpi-engagement"><span>Tasa de interacción</span><strong id="kpi-engagement">0%</strong><small>(Reacciones + comentarios + guardados) / impresiones</small><span class="kpi-icon" aria-hidden="true">↗</span></article>
+      </section>
+
+      <section class="social-card stats-chart-card" aria-labelledby="timeline-title">
+        <div class="stats-section-heading">
+          <div><p class="tool-eyebrow">TENDENCIA DE CONTENIDO</p><h2 id="timeline-title">Alcance e impresiones</h2><p id="timeline-subtitle">Actividad diaria de los últimos 30 días</p></div>
+          <div class="chart-legend"><span><i class="legend-reach"></i> Alcance</span><span><i class="legend-impressions"></i> Impresiones</span></div>
+        </div>
+        <div class="timeline-chart" id="timeline-chart" role="img" aria-label="Gráfico de barras con alcance e impresiones por día"></div>
+        <p class="chart-note">Cifras simuladas para explorar tendencias; no representan analítica real de una cuenta.</p>
+      </section>
+
+      <div class="stats-lower-grid">
+        <section class="social-card category-chart-card" aria-labelledby="category-title">
+          <div class="stats-section-heading">
+            <div><p class="tool-eyebrow">QUÉ RESUENA</p><h2 id="category-title">Rendimiento por categoría</h2></div>
+          </div>
+          <div class="category-performance-list" id="category-performance-list" aria-live="polite"></div>
+        </section>
+        <section class="social-card top-posts-card" aria-labelledby="top-posts-title">
+          <div class="stats-section-heading">
+            <div><p class="tool-eyebrow">TUS IDEAS DESTACADAS</p><h2 id="top-posts-title">Top publicaciones</h2></div>
+            <span class="top-posts-caption">Ordenadas por interacciones</span>
+          </div>
+          <div class="top-post-list" id="top-post-list" aria-live="polite"></div>
+        </section>
+      </div>
+      <p class="local-demo-note stats-footnote">Métricas generadas desde mocks en JavaScript. No hay seguimiento de usuarios ni conexión a un servicio analítico.</p>
+    </main>
+
+    <footer class="site-footer social-footer">
+      <a class="brand footer-brand" href="../index.html"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a>
+      <p>Construyendo realidades, dibujando mundos.</p>
+      <a class="footer-caption" href="estudio.html">Abrir el estudio <span aria-hidden="true">↗</span></a>
+    </footer>
+  </body>
+</html>

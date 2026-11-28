@@ -4,7 +4,10 @@
   const mockData = window.mockData;
   const conversationList = document.querySelector("#conversation-list");
   const search = document.querySelector("#chat-search");
-  let activeConversationId = mockData.conversations[0]?.id || "";
+  const requestedConversationId = new URLSearchParams(window.location.search).get("conversation");
+  let activeConversationId = mockData.conversations.some((conversation) => conversation.id === requestedConversationId)
+    ? requestedConversationId
+    : mockData.conversations[0]?.id || "";
 
   function make(tag, className, text) {
     const element = document.createElement(tag);
@@ -108,8 +111,13 @@
       text,
       time: new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit" }).format(new Date()),
     });
+    window.newsArsSession.record("Mensaje", {
+      conversationId: conversation.id,
+      recipient: getCreator(conversation.userId).name,
+      text,
+    });
     conversation.unread = 0;
-    // TODO [BACKEND]: Enviar el mensaje a PHP / MariaDB y aplicar reglas de privacidad.
+    // TODO [BACKEND/BD]: Enviar el mensaje y aplicar reglas de privacidad.
     input.value = "";
     render();
     input.focus();

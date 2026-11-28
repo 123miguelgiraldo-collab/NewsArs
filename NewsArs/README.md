@@ -21,13 +21,18 @@ pages/
   mensajes.html
   notificaciones.html
   configuracion.html
+  estudio.html
+  estadisticas.html
 assets/
   css/
     styles.css
     social.css
     perfil.css
+    estudio.css
+    estadisticas.css
   js/
     mock-data.js
+    session.js
     common.js
     app.js
     feed.js
@@ -36,6 +41,8 @@ assets/
     mensajes.js
     notificaciones.js
     configuracion.js
+    estudio.js
+    estadisticas.js
 README.md
 ```
 
@@ -57,17 +64,56 @@ de la comunidad.
   estado de lectura de prueba.
 - **Configuración** (`pages/configuracion.html`): cuenta, privacidad,
   notificaciones, acentos visuales y accesibilidad.
+- **Estudio creativo** (`pages/estudio.html`): editor multipágina unificado con
+  formatos, miniaturas, reordenación, duplicado, capas, dibujo, paletas,
+  filtros y exportación PNG. El proyecto vive solo en memoria de la página.
+- **Estadísticas** (`pages/estadisticas.html`): métricas simuladas de alcance,
+  impresiones, interacción y publicaciones, filtrables por periodo y categoría.
 
 ## Datos y límites de esta etapa
 
 Los datos de muestra compartidos están en `assets/js/mock-data.js`; el perfil
-completa su sección `profile` desde `assets/js/perfil.js`. La interfaz solo
-modifica esos objetos en memoria. No utiliza `localStorage`, `sessionStorage`,
-cookies ni solicitudes `fetch` para enviar información. Al recargar una página,
-los cambios de prueba se reinician. Las imágenes seleccionadas usan
-`URL.createObjectURL` para una vista previa local y no se suben.
+completa su sección `profile` desde `assets/js/perfil.js`.
+`assets/js/session.js` simula acceso y permisos por pestaña: el estado de
+usuario viaja únicamente en memoria de la pestaña para sobrevivir la navegación
+entre archivos HTML. No usa `localStorage`, `sessionStorage`, cookies, base de
+datos ni solicitudes `fetch`. Al cerrar la pestaña termina la sesión simulada.
+El estudio conserva páginas, capas, trazos y ajustes en memoria mientras se
+edita; este proyecto temporal se reinicia al recargar o salir del documento.
+Los cambios de otras vistas también son temporales. El inspector conserva hasta
+40 eventos de prueba mientras la pestaña está abierta. Las imágenes usan
+`URL.createObjectURL` para vista previa local y no se suben.
 
-Los comentarios `TODO [BACKEND]` indican dónde conectar más adelante los
-endpoints PHP y MariaDB. Quedará pendiente implementar autenticación,
-autorización, validación en servidor, persistencia y protección de datos para
-usuarios, publicaciones, seguidores, mensajes, notificaciones y preferencias.
+El inspector de prueba es plegable y muestra registros sin contraseñas; también
+se envían resúmenes de prueba a la consola del navegador. Los comentarios
+`TODO [BACKEND/BD]` señalan la persistencia y los permisos de las funciones
+sociales y del estudio que aún no tienen endpoints.
+
+## Autenticación PHP + MariaDB
+
+La demo continúa siendo el modo predeterminado. Para conectar el acceso real:
+
+1. Desde la raíz `Proyecto Newsars/`, importa `BD_NewsArs/newsars.sql` en
+   MariaDB/MySQL.
+2. Define `NEWSARS_DB_HOST`, `NEWSARS_DB_NAME`, `NEWSARS_DB_USER` y
+   `NEWSARS_DB_PASSWORD` en el entorno del servidor PHP. El nombre de base de
+   datos predeterminado es `newsars_db`; las credenciales no se guardan en el
+   repositorio.
+3. Sirve `NewsArs/` desde la raíz de un servidor PHP; por ejemplo:
+   `php -S 127.0.0.1:8000 -t NewsArs`.
+4. Cambia `AUTH_MODE` de `"mock"` a `"api"` en
+   `assets/js/session.js`. El modo API necesita HTTP(S); fuera del entorno
+   local usa HTTPS.
+
+Los endpoints son `api/registro.php`, `api/login.php`, `api/logout.php` y
+`api/sesion_estado.php`. El registro crea la fila correspondiente en
+`configuracion_usuario`; el usuario se deriva del nombre y se hace único. Las
+solicitudes usan JSON, PDO con preparaciones nativas, `password_hash` /
+`password_verify`, sesión PHP con cookie `HttpOnly` y token CSRF. Las
+respuestas no exponen hashes ni detalles internos de la conexión.
+
+En modo mock, la sesión temporal de la pestaña se transporta por navegación
+HTML usando `window.name`; no se emplean `localStorage`, `sessionStorage` ni
+cookies. En modo API, la autenticación depende de la sesión PHP del servidor.
+El resto del contenido (muro, estudio, analítica y acciones sociales) continúa
+siendo de prueba y no se persiste en la base de datos.
