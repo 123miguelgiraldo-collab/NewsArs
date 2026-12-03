@@ -2,7 +2,10 @@
 
 (function () {
   const mockData = window.mockData;
+  const apiMode = window.newsArsSession.isApiMode();
   const list = document.querySelector("#notification-list");
+  let notifications = mockData.notifications;
+  let unreadCount = null;
   let activeFilter = "all";
   const iconByType = {
     reaction: "♡",
@@ -20,13 +23,13 @@
 
   function render() {
     list.replaceChildren();
-    const notifications = mockData.notifications.filter((item) => activeFilter === "all" || item.type === activeFilter);
-    if (!notifications.length) {
+    const visibleNotifications = notifications.filter((item) => activeFilter === "all" || item.type === activeFilter);
+    if (!visibleNotifications.length) {
       list.append(make("p", "no-results", "No hay notificaciones en esta categoría."));
       return;
     }
 
-    notifications.forEach((notification) => {
+    visibleNotifications.forEach((notification) => {
       const item = make("article", `notification-item${notification.read ? "" : " is-unread"}`);
       const icon = make("span", `notification-icon type-${notification.type}`, iconByType[notification.type] || "✳");
       icon.setAttribute("aria-hidden", "true");
@@ -40,9 +43,23 @@
         const readButton = make("button", "social-icon-button notification-read-button", "✓");
         readButton.type = "button";
         readButton.setAttribute("aria-label", `Marcar como leída: ${notification.title}`);
-        readButton.addEventListener("click", () => {
-          notification.read = true;
-          // TODO [BACKEND/BD]: Actualizar el estado leído en el endpoint.
+        readButton.addEventListener("click", async () => {
+          if (apiMode) {
+            try {
+              await window.newsArsSession.apiRequest("notificaciones.php", {
+                method: "POST",
+                csrf: true,
+                body: { id_notificacion: notification.id },
+              });
+              notification.read = true;
+              unreadCount = Math.max(0, (unreadCount || 0) - 1);
+            } catch (error) {
+              window.showNewsArsToast(error.message);
+              return;
+            }
+          } else {
+            notification.read = true;
+          }
           render();
           window.refreshNewsArsNotificationBadges();
           window.showNewsArsToast("Notificación marcada como leída.");
@@ -71,16 +88,59 @@
     });
   });
 
-  document.querySelector("#mark-all-read").addEventListener("click", () => {
-    const unreadItems = mockData.notifications.filter((item) => !item.read);
+  document.querySelector("#mark-all-read").addEventListener("click", async () => {
+    const unreadItems = notifications.filter((item) => !item.read);
+    if (apiMode && unreadItems.length) {
+      try {
+        await window.newsArsSession.apiRequest("notificaciones.php", {
+          method: "POST",
+          csrf: true,
+          body: { todas: true },
+        });
+        unreadCount = 0;
+      } catch (error) {
+        window.showNewsArsToast(error.message);
+        return;
+      }
+    }
     unreadItems.forEach((item) => {
       item.read = true;
     });
-    // TODO [BACKEND/BD]: Marcar notificaciones como leídas.
     render();
     window.refreshNewsArsNotificationBadges();
     window.showNewsArsToast(unreadItems.length ? "Todas las notificaciones están leídas." : "No había notificaciones pendientes.");
   });
 
+  async function loadApiNotifications() {
+    const result = await window.newsArsSession.apiRequest("notificaciones.php", {});
+    const typeLabels = {
+      reaction: "Reaccionó a tu publicación",
+      comment: "Comentó en tu publicación",
+      follower: "Empezó a seguirte",
+      system: "Aviso de NewsArs",
+    };
+    notifications = (result.notificaciones || []).map((item) => ({
+      id: item.id,
+      type: item.type,
+      title: item.origen
+        ? `${item.origen.nombre_completo} ${typeLabels[item.type] || "interactuó contigo"}`
+        : typeLabels[item.type] || "Notificación",
+      description: item.mensaje,
+      time: new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.creado_en)),
+      read: Boolean(item.leida),
+    }));
+    unreadCount = Number(result.no_leidas) || 0;
+    window.newsArsUnreadNotificationCount = unreadCount;
+    render();
+    window.refreshNewsArsNotificationBadges();
+  }
+
   render();
+  if (apiMode) {
+    document.querySelector(".local-demo-note").textContent = "El estado de lectura se sincroniza con tu cuenta.";
+    loadApiNotifications().catch((error) => {
+      list.replaceChildren(make("p", "no-results", `No se pudieron cargar las notificaciones: ${error.message}`));
+      console.error("[NewsArs API] No se pudieron cargar las notificaciones.", error);
+    });
+  }
 })();

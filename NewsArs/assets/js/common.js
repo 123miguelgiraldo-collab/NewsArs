@@ -13,11 +13,27 @@
   });
 
   window.refreshNewsArsNotificationBadges = function () {
-    const unreadCount = window.mockData.notifications.filter((item) => !item.read).length;
-    document.querySelectorAll("[data-notification-count]").forEach((badge) => {
-      badge.textContent = String(unreadCount);
-      badge.hidden = unreadCount === 0;
-    });
+    const renderCount = (unreadCount) => {
+      document.querySelectorAll("[data-notification-count]").forEach((badge) => {
+        badge.textContent = String(unreadCount);
+        badge.hidden = unreadCount === 0;
+      });
+    };
+    if (!window.newsArsSession.isApiMode()) {
+      renderCount(window.mockData.notifications.filter((item) => !item.read).length);
+      return;
+    }
+    window.newsArsSession.apiRequest("notificaciones.php", {})
+      .then((result) => {
+        window.newsArsUnreadNotificationCount = Number(result.no_leidas) || 0;
+        renderCount(window.newsArsUnreadNotificationCount);
+      })
+      .catch((error) => {
+        if (!/inicia sesión/i.test(error.message)) {
+          console.error("[NewsArs API] No se pudieron actualizar las notificaciones.", error);
+        }
+        renderCount(0);
+      });
   };
   window.refreshNewsArsNotificationBadges();
 

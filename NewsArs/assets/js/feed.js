@@ -5,6 +5,8 @@
   const feedList = document.querySelector("#feed-list");
   const search = document.querySelector("#feed-search");
   const dialog = document.querySelector("#post-dialog");
+  const apiMode = window.newsArsSession.isApiMode();
+  let feedPosts = mockData.feedPosts;
   let activeFilter = new URLSearchParams(window.location.search).get("filter") || "all";
   let pendingImageUrl = "";
   const objectUrls = new Set();
@@ -48,6 +50,54 @@
     return categoryMatches && searchable.includes(query.toLowerCase());
   }
 
+  function categoryFromApi(category) {
+    return { noticia: "news", arte: "art", proyecto: "project", devlog: "devlog" }[category] || "news";
+  }
+
+  function categoryToApi(category) {
+    return { news: "noticia", art: "arte", project: "proyecto", devlog: "devlog" }[category] || "";
+  }
+
+  function mapApiPost(post) {
+    const accent = { morado: "#a68aff", azul: "#79b9ff", naranja: "#ffad76" };
+    const name = post.autor?.nombre_completo || "Creador NewsArs";
+    return {
+      id: String(post.id),
+      apiId: Number(post.id),
+      type: categoryFromApi(post.categoria),
+      title: post.titulo,
+      description: post.contenido,
+      author: {
+        name,
+        handle: post.autor?.username || "creador",
+        initials: name.split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase(),
+        role: "Creador NewsArs",
+        color: accent[post.autor?.color_acento] || "#a68aff",
+        avatarUrl: post.autor?.avatar_url || "",
+      },
+      date: post.creado_en,
+      tags: (post.etiquetas || []).map((tag) => `#${tag}`),
+      imageUrl: post.imagen_url || "",
+      reactions: Number(post.total_reacciones) || 0,
+      commentCount: Number(post.total_comentarios) || 0,
+      liked: Boolean(post.mi_reaccion),
+      saved: Boolean(post.guardada),
+      shares: 0,
+      comments: (post.comentarios || []).map((comment) => ({
+        author: comment.autor?.nombre_completo || "Creador",
+        text: comment.contenido,
+      })),
+    };
+  }
+
+  async function loadApiFeed() {
+    const result = await window.newsArsSession.apiRequest("publicaciones.php", {});
+    feedPosts = (result.publicaciones || []).map(mapApiPost);
+    renderFeed();
+    renderTrends();
+    renderCreators();
+  }
+
   function renderComment(comment) {
     const item = make("li", "feed-comment");
     item.append(make("strong", "", comment.author));
@@ -63,10 +113,17 @@
     const avatar = make("span", "mock-avatar", post.author.initials);
     avatar.setAttribute("aria-hidden", "true");
     if (post.author.color) avatar.style.background = `linear-gradient(140deg, ${post.author.color}, #433767)`;
+    if (post.author.avatarUrl) {
+      const image = make("img");
+      image.src = post.author.avatarUrl;
+      image.alt = "";
+      avatar.replaceChildren(image);
+    }
     const author = make("div", "feed-author");
     author.append(make("strong", "", post.author.name));
     author.append(make("span", "", `@${post.author.handle} · ${post.author.role}`));
-    const label = make("span", `post-type-label post-type-${post.type}`, post.type === "news" ? "Noticia" : post.type === "project" ? "Proyecto" : "Arte");
+    const typeLabels = { news: "Noticia", art: "Arte", project: "Proyecto", devlog: "DevLog" };
+    const label = make("span", `post-type-label post-type-${post.type}`, typeLabels[post.type] || "Publicación");
     header.append(avatar, author, label);
     article.append(header);
 
@@ -82,7 +139,7 @@
     const meta = make("div", "post-topline");
     const time = make("time", "feed-post-time", formatDate(post.date));
     time.dateTime = post.date;
-    meta.append(make("span", "post-category", post.type === "news" ? "Novedad de la comunidad" : post.type === "project" ? "En proceso" : "Creación"));
+    meta.append(make("span", "post-category", post.type === "news" ? "Novedad de la comunidad" : ["project", "devlog"].includes(post.type) ? "En proceso" : "Creación"));
     meta.append(time);
     copy.append(meta, make("h2", "", post.title), make("p", "", post.description));
 
@@ -104,24 +161,56 @@
     react.type = "button";
     react.setAttribute("aria-pressed", String(Boolean(post.liked)));
     react.setAttribute("aria-label", `${post.liked ? "Quitar me gusta" : "Me gusta"}: ${post.title}`);
-    react.addEventListener("click", () => {
+    react.addEventListener("click", async () => {
+      if (apiMode) {
+        try {
+          const result = await window.newsArsSession.apiRequest("interacciones.php", {
+            method: "POST",
+            csrf: true,
+            body: { accion: "reaccion", id_publicacion: post.apiId, tipo: "like" },
+          });
+          post.liked = Boolean(result.datos.mi_reaccion);
+          post.reactions = Number(result.datos.total_reacciones) || 0;
+          renderFeed();
+        } catch (error) {
+          window.showNewsArsToast(error.message);
+        }
+        return;
+      }
       post.liked = !post.liked;
       post.reactions += post.liked ? 1 : -1;
-      // TODO [BACKEND/BD]: Guardar o retirar la reacción mediante el endpoint.
       renderFeed();
     });
     const save = make("button", "feed-action", `${post.saved ? "▣" : "▢"} ${post.saved ? "Guardado" : "Guardar"}`);
     save.type = "button";
     save.setAttribute("aria-pressed", String(Boolean(post.saved)));
-    save.addEventListener("click", () => {
+    save.addEventListener("click", async () => {
+      if (apiMode) {
+        try {
+          const result = await window.newsArsSession.apiRequest("interacciones.php", {
+            method: "POST",
+            csrf: true,
+            body: { accion: "guardar", id_publicacion: post.apiId, guardar: !post.saved, coleccion: "General" },
+          });
+          post.saved = Boolean(result.datos.guardada);
+          renderFeed();
+          window.showNewsArsToast(post.saved ? "Publicación guardada." : "Publicación quitada de guardados.");
+        } catch (error) {
+          window.showNewsArsToast(error.message);
+        }
+        return;
+      }
       post.saved = !post.saved;
-      // TODO [BACKEND/BD]: Sincronizar la colección guardada con el backend.
       renderFeed();
       window.showNewsArsToast(post.saved ? "Guardado en tu colección de prueba." : "Quitado de guardados.");
     });
     const share = make("button", "feed-action", `↗ Compartir · ${post.shares}`);
     share.type = "button";
     share.addEventListener("click", () => {
+      if (apiMode) {
+        window.showNewsArsToast("La creación de enlaces compartibles todavía no está disponible.");
+        return;
+      }
       post.shares += 1;
       // TODO [BACKEND/BD]: Crear un enlace compartible desde el servidor.
       renderFeed();
@@ -131,7 +220,7 @@
     copy.append(actions);
 
     const comments = make("details", "feed-comments");
-    comments.append(make("summary", "", `Comentarios (${post.comments.length})`));
+    comments.append(make("summary", "", `Comentarios (${post.commentCount ?? post.comments.length})`));
     const commentList = make("ul", "feed-comment-list");
     post.comments.forEach((comment) => commentList.append(renderComment(comment)));
     comments.append(commentList);
@@ -145,20 +234,41 @@
     const commentButton = make("button", "", "Enviar");
     commentButton.type = "submit";
     commentForm.append(commentInput, commentButton);
-    commentForm.addEventListener("submit", (event) => {
+    commentForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       const text = commentInput.value.trim();
       if (!text) {
         commentInput.focus();
         return;
       }
-      post.comments.push({ author: mockData.currentUser.name, text });
+      if (apiMode) {
+        try {
+          const result = await window.newsArsSession.apiRequest("interacciones.php", {
+            method: "POST",
+            csrf: true,
+            body: { accion: "comentario", id_publicacion: post.apiId, contenido: text },
+          });
+          post.comments.push({
+            author: result.comentario.autor.nombre_completo,
+            text: result.comentario.contenido,
+          });
+          post.commentCount = (post.commentCount ?? post.comments.length - 1) + 1;
+          renderFeed();
+          const updatedComments = feedList.querySelector(`[data-post-id="${post.id}"] .feed-comments`);
+          if (updatedComments) updatedComments.open = true;
+          window.showNewsArsToast("Comentario añadido.");
+        } catch (error) {
+          window.showNewsArsToast(error.message);
+        }
+        return;
+      }
+      post.comments.push({ author: window.newsArsSession.getUser()?.name || mockData.currentUser.name, text });
+      post.commentCount = post.comments.length;
       window.newsArsSession.record("Comentario", {
         postId: post.id,
         postTitle: post.title,
         text,
       });
-      // TODO [BACKEND/BD]: Enviar el comentario al backend (tabla publicaciones).
       renderFeed();
       const updatedComments = feedList.querySelector(`[data-post-id="${post.id}"] .feed-comments`);
       if (updatedComments) updatedComments.open = true;
@@ -172,7 +282,7 @@
 
   function renderFeed() {
     const query = search.value.trim();
-    const visiblePosts = mockData.feedPosts.filter((post) => matchesPost(post, query));
+    const visiblePosts = feedPosts.filter((post) => matchesPost(post, query));
     feedList.replaceChildren();
     if (!visiblePosts.length) {
       feedList.append(make("p", "no-results", "No encontramos publicaciones con esos filtros. Prueba otra búsqueda."));
@@ -182,22 +292,40 @@
   }
 
   function renderTrends() {
-    const trends = document.querySelector("#trending-feed");
-    trends.replaceChildren();
-    mockData.trendingTags.forEach((trend) => {
+    const trendList = document.querySelector("#trending-feed");
+    trendList.replaceChildren();
+    const trendItems = apiMode
+      ? (() => {
+        const counts = new Map();
+        feedPosts.forEach((post) => post.tags.forEach((tag) => counts.set(tag, (counts.get(tag) || 0) + 1)));
+        return Array.from(counts, ([tag, posts]) => ({ tag, posts }));
+      })()
+      : mockData.trendingTags;
+    trendItems.forEach((trend) => {
       const link = make("a", "trend-link");
       link.href = `explorar.html?q=${encodeURIComponent(trend.tag)}`;
       const label = make("strong", "", trend.tag);
       const count = make("span", "", `${trend.posts} señales`);
       link.append(label, count);
-      trends.append(link);
+      trendList.append(link);
     });
   }
 
   function renderCreators() {
     const list = document.querySelector("#creators-to-follow");
     list.replaceChildren();
-    mockData.creators.slice(0, 3).forEach((creator) => {
+    const creators = apiMode
+      ? Array.from(new Map(feedPosts.map((post) => [post.author.handle, {
+        id: post.author.handle,
+        name: post.author.name,
+        handle: post.author.handle,
+        role: post.author.role,
+        initials: post.author.initials,
+        color: post.author.color,
+        followed: false,
+      }])).values()).slice(0, 3)
+      : mockData.creators.slice(0, 3);
+    creators.forEach((creator) => {
       const row = make("div", "creator-row");
       const avatar = make("span", "mock-avatar", creator.initials);
       avatar.style.background = `linear-gradient(140deg, ${creator.color}, #433767)`;
@@ -207,8 +335,11 @@
       follow.type = "button";
       follow.setAttribute("aria-pressed", String(creator.followed));
       follow.addEventListener("click", () => {
+        if (apiMode) {
+          window.showNewsArsToast("Seguir creadores estará disponible cuando se integre el endpoint de seguidores.");
+          return;
+        }
         creator.followed = !creator.followed;
-        // TODO [BACKEND/BD]: Registrar el seguimiento (tabla seguidores).
         renderCreators();
         window.showNewsArsToast(creator.followed ? `Ahora sigues a ${creator.name}.` : `Dejaste de seguir a ${creator.name}.`);
       });
@@ -256,7 +387,7 @@
     }
   });
 
-  document.querySelector("#feed-post-form").addEventListener("submit", (event) => {
+  document.querySelector("#feed-post-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
@@ -264,6 +395,41 @@
       .split(/[,\s]+/)
       .filter(Boolean)
       .map((tag) => tag.startsWith("#") ? tag : `#${tag}`);
+    if (apiMode) {
+      try {
+        const result = await window.newsArsSession.apiRequest("publicaciones.php", {
+          method: "POST",
+          csrf: true,
+          body: {
+            accion: "crear",
+            titulo: form.elements.title.value.trim(),
+            contenido: form.elements.description.value.trim(),
+            categoria: categoryToApi(form.elements.category.value) || "noticia",
+            etiquetas: tags,
+          },
+        });
+        feedPosts.unshift(mapApiPost(result.publicacion));
+        if (pendingImageUrl) {
+          window.showNewsArsToast("Publicación guardada; la imagen de vista previa no se subió al servidor.");
+        } else {
+          window.showNewsArsToast("Publicación guardada.");
+        }
+        releaseUrl(pendingImageUrl);
+        pendingImageUrl = "";
+        activeFilter = "all";
+        document.querySelectorAll("[data-feed-filter]").forEach((button) => {
+          const active = button.dataset.feedFilter === activeFilter;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", String(active));
+        });
+        search.value = "";
+        renderFeed();
+        dialog.close();
+      } catch (error) {
+        document.querySelector("#feed-post-feedback").textContent = error.message;
+      }
+      return;
+    }
     mockData.feedPosts.unshift({
       id: `feed-${Date.now()}`,
       type: form.elements.category.value,
@@ -288,7 +454,6 @@
       imageSelected: Boolean(pendingImageUrl),
     });
     pendingImageUrl = "";
-    // TODO [BACKEND/BD]: Enviar publicación e imagen (tabla publicaciones).
     activeFilter = "all";
     document.querySelectorAll("[data-feed-filter]").forEach((button) => {
       const active = button.dataset.feedFilter === activeFilter;
@@ -319,7 +484,7 @@
   document.querySelector("#sidebar-avatar").textContent = mockData.currentUser.initials;
   document.querySelector("#feed-current-avatar").textContent = mockData.currentUser.initials;
 
-  const initialFilter = ["all", "news", "art", "project"].includes(activeFilter) ? activeFilter : "all";
+  const initialFilter = ["all", "news", "art", "project", "devlog"].includes(activeFilter) ? activeFilter : "all";
   activeFilter = initialFilter;
   document.querySelectorAll("[data-feed-filter]").forEach((button) => {
     const active = button.dataset.feedFilter === initialFilter;
@@ -329,7 +494,7 @@
   const initialQuery = new URLSearchParams(window.location.search).get("q");
   if (initialQuery) search.value = initialQuery;
 
-  const studioPosts = window.newsArsSession.getEvents()
+  const studioPosts = apiMode ? [] : window.newsArsSession.getEvents()
     .filter((entry) => entry.type === "Publicación simulada desde estudio")
     .reverse()
     .map((entry, index) => {
@@ -361,4 +526,18 @@
   renderTrends();
   renderCreators();
   renderFeed();
+  if (apiMode) {
+    document.querySelector("#feed-post-form .local-demo-note").textContent =
+      "La publicación se guarda en NewsArs; las imágenes seleccionadas solo se muestran como vista previa.";
+    const sessionUser = window.newsArsSession.getUser();
+    const signedIn = Boolean(sessionUser);
+    document.querySelector("#sidebar-name").textContent = signedIn ? sessionUser.name : "Invitado";
+    document.querySelector("#sidebar-handle").textContent = signedIn ? `@${sessionUser.handle}` : "Contenido público";
+    document.querySelector("#sidebar-avatar").textContent = signedIn ? sessionUser.initials : "✳";
+    document.querySelector("#feed-current-avatar").textContent = signedIn ? sessionUser.initials : "✳";
+    loadApiFeed().catch((error) => {
+      feedList.replaceChildren(make("p", "no-results", `No se pudo cargar el muro: ${error.message}`));
+      console.error("[NewsArs API] No se pudo cargar el muro.", error);
+    });
+  }
 })();

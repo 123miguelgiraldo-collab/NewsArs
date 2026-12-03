@@ -2,12 +2,15 @@
 
 (function () {
   const mockData = window.mockData;
+  const apiMode = window.newsArsSession.isApiMode();
   const conversationList = document.querySelector("#conversation-list");
   const search = document.querySelector("#chat-search");
-  const requestedConversationId = new URLSearchParams(window.location.search).get("conversation");
-  let activeConversationId = mockData.conversations.some((conversation) => conversation.id === requestedConversationId)
-    ? requestedConversationId
-    : mockData.conversations[0]?.id || "";
+  const params = new URLSearchParams(window.location.search);
+  const requestedConversationId = params.get("conversation");
+  const requestedUserId = params.get("user");
+  let conversations = mockData.conversations;
+  let activeConversationId = "";
+  let loadingConversation = false;
 
   function make(tag, className, text) {
     const element = document.createElement(tag);
@@ -17,32 +20,41 @@
   }
 
   function getCreator(userId) {
+    if (apiMode) {
+      return conversations.find((conversation) => String(conversation.userId) === String(userId))?.partner;
+    }
     return mockData.creators.find((creator) => creator.id === userId);
   }
 
   function getConversation(conversationId) {
-    return mockData.conversations.find((conversation) => conversation.id === conversationId);
+    return conversations.find((conversation) => String(conversation.id) === String(conversationId));
   }
 
   function getLastMessage(conversation) {
-    return conversation.messages[conversation.messages.length - 1]?.text || "Inicia una conversación.";
+    return conversation.lastMessage || conversation.messages[conversation.messages.length - 1]?.text || "Inicia una conversación.";
   }
 
   function renderConversationList() {
     const query = search.value.trim().toLowerCase();
     conversationList.replaceChildren();
-    const conversations = mockData.conversations.filter((conversation) => {
+    const filteredConversations = conversations.filter((conversation) => {
       const creator = getCreator(conversation.userId);
       return creator && `${creator.name} ${creator.handle} ${getLastMessage(conversation)}`.toLowerCase().includes(query);
     });
 
-    conversations.forEach((conversation) => {
+    filteredConversations.forEach((conversation) => {
       const creator = getCreator(conversation.userId);
       const button = make("button", `conversation-item${conversation.id === activeConversationId ? " is-active" : ""}`);
       button.type = "button";
       button.setAttribute("aria-pressed", String(conversation.id === activeConversationId));
       const avatar = make("span", "mock-avatar", creator.initials);
       avatar.style.background = `linear-gradient(140deg, ${creator.color}, #433767)`;
+      if (creator.avatarUrl) {
+        const image = make("img");
+        image.src = creator.avatarUrl;
+        image.alt = "";
+        avatar.replaceChildren(image);
+      }
       const preview = make("span", "conversation-preview");
       preview.append(make("strong", "", creator.name), make("span", "", getLastMessage(conversation)));
       button.append(avatar, preview);
@@ -52,12 +64,18 @@
       button.addEventListener("click", () => {
         activeConversationId = conversation.id;
         conversation.unread = 0;
-        render();
+        if (apiMode) {
+          loadConversation(conversation.userId).catch((error) => {
+            window.showNewsArsToast(error.message);
+          });
+        } else {
+          render();
+        }
       });
       conversationList.append(button);
     });
 
-    if (!conversations.length) {
+    if (!filteredConversations.length) {
       conversationList.append(make("p", "no-results", "No hay conversaciones con ese nombre."));
     }
   }
@@ -70,7 +88,9 @@
     if (!conversation || !creator) {
       document.querySelector("#chat-name").textContent = "Selecciona una conversación";
       document.querySelector("#chat-avatar").textContent = "✳";
-      document.querySelector("#chat-status").textContent = "Aquí aparecerán tus mensajes";
+      document.querySelector("#chat-status").textContent = loadingConversation
+        ? "Cargando conversación…"
+        : "Aquí aparecerán tus mensajes";
       document.querySelector("#chat-form button[type=submit]").disabled = true;
       return;
     }
@@ -80,8 +100,10 @@
     avatar.textContent = creator.initials;
     avatar.style.background = `linear-gradient(140deg, ${creator.color}, #433767)`;
     document.querySelector("#chat-name").textContent = creator.name;
-    document.querySelector("#chat-status").textContent = "En línea · conversación de prueba";
-    messageList.append(make("p", "chat-day-marker", "Hoy · Mensajes de demostración"));
+    document.querySelector("#chat-status").textContent = apiMode
+      ? "Conversación de NewsArs"
+      : "En línea · conversación de prueba";
+    messageList.append(make("p", "chat-day-marker", apiMode ? "Mensajes" : "Hoy · Mensajes de demostración"));
 
     conversation.messages.forEach((message) => {
       const bubble = make("div", `chat-message${message.from === "me" ? " is-mine" : ""}`);
@@ -97,32 +119,138 @@
     renderMessages();
   }
 
+  function mapApiMessage(message, ownId) {
+    return {
+      id: String(message.id),
+      from: Number(message.id_emisor) === Number(ownId) ? "me" : "them",
+      text: message.contenido,
+      time: new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit" }).format(new Date(message.creado_en)),
+    };
+  }
+
+  async function loadConversation(userId) {
+    loadingConversation = true;
+    render();
+    const result = await window.newsArsSession.apiRequest(`mensajes.php?id_usuario=${encodeURIComponent(userId)}`, {});
+    let conversation = getConversation(userId);
+    if (!conversation) {
+      const profileResult = await window.newsArsSession.apiRequest(`perfil.php?id=${encodeURIComponent(userId)}`, {});
+      const profile = profileResult.perfil;
+      conversation = {
+        id: String(userId),
+        userId: Number(userId),
+        unread: 0,
+        lastMessage: "",
+        messages: [],
+        partner: {
+          id: Number(profile.id),
+          name: profile.nombre_completo,
+          handle: profile.username,
+          initials: profile.nombre_completo.split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase(),
+          color: { morado: "#a68aff", azul: "#79b9ff", naranja: "#ffad76" }[profile.color_acento] || "#a68aff",
+          avatarUrl: profile.avatar_url || "",
+        },
+      };
+      conversations.unshift(conversation);
+    }
+    const ownId = window.newsArsSession.getUser()?.id;
+    conversation.messages = (result.mensajes || []).map((message) => mapApiMessage(message, ownId));
+    conversation.lastMessage = conversation.messages[conversation.messages.length - 1]?.text || "";
+    conversation.unread = 0;
+    activeConversationId = conversation.id;
+    loadingConversation = false;
+    render();
+  }
+
+  async function loadApiConversations() {
+    const result = await window.newsArsSession.apiRequest("mensajes.php", {});
+    const requestedId = requestedUserId || requestedConversationId;
+    conversations = (result.conversaciones || []).map((item) => {
+      const name = item.nombre_completo || "Creador NewsArs";
+      return {
+        id: String(item.id_usuario),
+        userId: Number(item.id_usuario),
+        unread: Number(item.no_leidos) || 0,
+        lastMessage: item.ultimo_mensaje || "",
+        messages: [],
+        partner: {
+          id: Number(item.id_usuario),
+          name,
+          handle: item.username,
+          initials: name.split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase(),
+          color: { morado: "#a68aff", azul: "#79b9ff", naranja: "#ffad76" }[item.color_acento] || "#a68aff",
+          avatarUrl: item.avatar_url || "",
+        },
+      };
+    });
+    const selected = requestedId && conversations.find((item) => String(item.userId) === String(requestedId));
+    if (requestedId) {
+      await loadConversation(requestedId);
+    } else if (selected) {
+      await loadConversation(selected.userId);
+    } else if (conversations[0]) {
+      await loadConversation(conversations[0].userId);
+    } else {
+      render();
+    }
+  }
+
   search.addEventListener("input", renderConversationList);
-  document.querySelector("#chat-form").addEventListener("submit", (event) => {
+  document.querySelector("#chat-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const input = document.querySelector("#chat-message-input");
     const text = input.value.trim();
     const conversation = getConversation(activeConversationId);
     if (!text || !conversation) return;
 
-    conversation.messages.push({
-      id: `message-${Date.now()}`,
-      from: "me",
-      text,
-      time: new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit" }).format(new Date()),
-    });
+    if (apiMode) {
+      try {
+        const result = await window.newsArsSession.apiRequest("mensajes.php", {
+          method: "POST",
+          csrf: true,
+          body: { id_usuario: conversation.userId, contenido: text },
+        });
+        const ownId = window.newsArsSession.getUser()?.id;
+        conversation.messages.push(mapApiMessage({
+          ...result.datos,
+          creado_en: result.datos.creado_en || new Date().toISOString(),
+        }, ownId));
+        conversation.lastMessage = text;
+      } catch (error) {
+        window.showNewsArsToast(error.message);
+        return;
+      }
+    } else {
+      conversation.messages.push({
+        id: `message-${Date.now()}`,
+        from: "me",
+        text,
+        time: new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit" }).format(new Date()),
+      });
+    }
     window.newsArsSession.record("Mensaje", {
       conversationId: conversation.id,
       recipient: getCreator(conversation.userId).name,
       text,
     });
     conversation.unread = 0;
-    // TODO [BACKEND/BD]: Enviar el mensaje y aplicar reglas de privacidad.
     input.value = "";
     render();
     input.focus();
-    window.showNewsArsToast("Mensaje añadido temporalmente a la conversación.");
+    window.showNewsArsToast(apiMode ? "Mensaje enviado." : "Mensaje añadido temporalmente a la conversación.");
   });
 
-  render();
+  if (apiMode) {
+    document.querySelector(".local-demo-note").textContent = "Tus conversaciones se sincronizan con NewsArs.";
+    loadApiConversations().catch((error) => {
+      document.querySelector("#chat-status").textContent = error.message;
+      document.querySelector("#chat-form button[type=submit]").disabled = true;
+      console.error("[NewsArs API] No se pudieron cargar las conversaciones.", error);
+    });
+  } else {
+    activeConversationId = mockData.conversations.some((conversation) => conversation.id === requestedConversationId)
+      ? requestedConversationId
+      : mockData.conversations[0]?.id || "";
+    render();
+  }
 })();

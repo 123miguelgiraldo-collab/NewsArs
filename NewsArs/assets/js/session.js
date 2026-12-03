@@ -199,6 +199,7 @@
       ? user.color
       : accentColors[user.color] || "#a68aff";
     return {
+      id: Number.isInteger(Number(user.id)) && Number(user.id) > 0 ? Number(user.id) : null,
       name,
       handle: /^[A-Za-z0-9._]{3,24}$/.test(handle) ? handle : "ines.rivera",
       initials: String(user.initials || initialsFromName(name)).slice(0, 3),
@@ -440,7 +441,8 @@
     const main = document.querySelector("#main-content");
     const gateId = "session-access-required";
     let gate = document.getElementById(gateId);
-    const requiresAuthentication = PRIVATE_PAGES.has(pageName) && !state.authenticated;
+    const publicApiProfile = apiMode && pageName === "profile";
+    const requiresAuthentication = PRIVATE_PAGES.has(pageName) && !state.authenticated && !publicApiProfile;
 
     if (main) {
       main.hidden = requiresAuthentication;
@@ -482,6 +484,14 @@
     renderNavigation();
     renderPageAccess();
     renderInspector();
+  }
+
+  async function apiRequest(endpoint, options) {
+    if (!apiMode) {
+      throw new Error("El modo API no está activo.");
+    }
+    await serverSessionReady;
+    return requestApi(endpoint, options || {});
   }
 
   function activate(user) {
@@ -558,6 +568,7 @@
 
   window.newsArsSession = {
     activate,
+    apiRequest,
     isApiMode: () => apiMode,
     isAuthenticated: () => state.authenticated,
     getUser: () => state.user ? { ...state.user } : null,

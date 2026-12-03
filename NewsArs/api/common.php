@@ -10,6 +10,14 @@ header('X-Content-Type-Options: nosniff');
 
 function newsars_json_response(array $payload, int $status = 200): void
 {
+    if (!isset($payload['mensaje'])) {
+        $payload['mensaje'] = isset($payload['error'])
+            ? (string) $payload['error']
+            : ($payload['ok'] ?? false ? 'Solicitud completada.' : 'No fue posible completar la solicitud.');
+    }
+    if (!isset($payload['datos'])) {
+        $payload['datos'] = array_diff_key($payload, array_flip(['ok', 'mensaje', 'error', 'datos']));
+    }
     http_response_code($status);
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
@@ -75,6 +83,35 @@ function newsars_new_csrf_token(): string
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
     }
     return $_SESSION['csrf_token'];
+}
+
+function newsars_current_user(): ?array
+{
+    newsars_start_session();
+    $user = $_SESSION['user'] ?? null;
+    if (!is_array($user) || !isset($user['id']) || !is_numeric($user['id']) || (int) $user['id'] < 1) {
+        return null;
+    }
+    return $user;
+}
+
+function newsars_require_auth(): array
+{
+    $user = newsars_current_user();
+    if ($user === null) {
+        newsars_json_response(['ok' => false, 'error' => 'Inicia sesión para realizar esta acción.'], 401);
+    }
+    return $user;
+}
+
+function newsars_require_get_or_post(): string
+{
+    $method = $_SERVER['REQUEST_METHOD'] ?? '';
+    if (!in_array($method, ['GET', 'POST'], true)) {
+        header('Allow: GET, POST');
+        newsars_json_response(['ok' => false, 'error' => 'Método no permitido.'], 405);
+    }
+    return $method;
 }
 
 function newsars_public_user(array $row): array

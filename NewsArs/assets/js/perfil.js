@@ -64,7 +64,7 @@ window.mockData.profile = {
           reactions: 41,
           liked: false,
           isPinned: false,
-          comments: [],
+              comments: [],
         },
       ],
       gallery: [
@@ -137,7 +137,7 @@ window.mockData.profile = {
           reactions: 32,
           liked: false,
           isPinned: false,
-          comments: [],
+              comments: [],
         },
       ],
       gallery: [
@@ -177,6 +177,8 @@ window.mockData.profile = {
   },
 };
 const mockUserData = window.mockData.profile;
+const apiMode = window.newsArsSession.isApiMode();
+let apiProfileId = null;
 const signedInUser = window.newsArsSession.getUser();
 if (signedInUser && mockUserData.profiles.self) {
   Object.assign(mockUserData.profiles.self, {
@@ -218,7 +220,96 @@ function currentProfile() {
 }
 
 function isOwnProfile() {
-  return mockUserData.activeProfile === "self";
+  return apiMode ? Boolean(currentProfile().isOwner) : mockUserData.activeProfile === "self";
+}
+
+function mapApiCategory(category) {
+  return {
+    noticia: "Noticia",
+    arte: "Arte / Ilustración",
+    proyecto: "Proyecto / Mundo",
+    devlog: "DevLog",
+  }[category] || category;
+}
+
+function mapApiProfile(data, posts) {
+  const accent = { morado: "violet", azul: "blue", naranja: "orange" };
+  const statusText = String(data.estado_texto || "");
+  const status = /explor/i.test(statusText) ? "exploring" : /en l[ií]nea/i.test(statusText) ? "online" : "creating";
+  const profile = mockUserData.profiles.self;
+  Object.assign(profile, {
+    id: Number(data.id),
+    name: data.nombre_completo,
+    initials: initialsFromName(data.nombre_completo),
+    handle: data.username,
+    role: data.rol_creativo || "Creador NewsArs",
+    status,
+    world: data.ubicacion || "",
+    website: data.sitio_web || "",
+    bio: data.biografia || "",
+    joined: data.creado_en ? `En NewsArs desde ${new Intl.DateTimeFormat("es", { month: "long", year: "numeric" }).format(new Date(data.creado_en))}` : "",
+    avatarUrl: data.avatar_url || "",
+    bannerUrl: data.banner_url || "",
+    accent: accent[data.color_acento] || "violet",
+    bannerTheme: accent[data.color_acento] || "violet",
+    isFollowing: Boolean(data.seguido_por_viewer),
+    isOwner: Boolean(data.es_propietario),
+    isPrivate: Boolean(data.perfil_privado),
+    metrics: {
+      followers: Number(data.seguidores) || 0,
+      following: Number(data.seguidos) || 0,
+      reactionsTotal: (posts || []).reduce((total, post) => total + (Number(post.reacciones) || 0), 0),
+    },
+    gallery: [],
+    collections: [],
+    skills: [],
+    interests: [],
+    badges: [],
+    activity: [],
+    posts: (posts || []).map((post) => ({
+      id: String(post.id),
+      apiId: Number(post.id),
+      title: post.titulo,
+      description: post.contenido,
+      category: mapApiCategory(post.categoria),
+      date: String(post.creado_en).slice(0, 10),
+      tags: (post.etiquetas || []).map((tag) => `#${tag}`),
+      art: "planet",
+      imageUrl: post.imagen_url || "",
+      reactions: Number(post.reacciones) || 0,
+      commentCount: Number(post.total_comentarios) || 0,
+      liked: Boolean(post.mi_reaccion),
+      isPinned: Boolean(post.es_fijada),
+      comments: (post.comentarios || []).map((comment) => ({
+        author: comment.autor,
+        text: comment.contenido,
+      })),
+    })),
+  });
+  mockUserData.activeProfile = "self";
+  return profile;
+}
+
+async function loadApiProfile() {
+  document.querySelector("#main-content").setAttribute("aria-busy", "true");
+  const params = new URLSearchParams(window.location.search);
+  const requestParams = new URLSearchParams();
+  if (params.has("username")) requestParams.set("username", params.get("username"));
+  if (params.has("id")) requestParams.set("id", params.get("id"));
+  const query = requestParams.toString();
+  const result = await window.newsArsSession.apiRequest(`perfil.php${query ? `?${query}` : ""}`, {});
+  const profile = mapApiProfile(result.perfil, result.publicaciones);
+  apiProfileId = profile.id;
+  renderProfile();
+  document.querySelector("#main-content").removeAttribute("aria-busy");
+  document.querySelector("#view-mode-toggle").hidden = true;
+  document.querySelector("#new-post-form .local-only-note").textContent =
+    "La publicación se guarda en NewsArs; las imágenes seleccionadas solo se muestran como vista previa.";
+  document.querySelector("#connections-dialog .local-only-note").textContent =
+    "Las listas detalladas de conexiones todavía no están disponibles en modo API.";
+  if (!profile.isOwner) {
+    document.querySelector("#message-button").dataset.userId = String(profile.id);
+  }
 }
 
 function createElement(tagName, className, text) {
@@ -389,7 +480,25 @@ function createPostCard(post, profile) {
   reaction.type = "button";
   reaction.setAttribute("aria-pressed", String(Boolean(post.liked)));
   reaction.setAttribute("aria-label", `${post.liked ? "Quitar reacción" : "Reaccionar a"}: ${post.title}`);
-  reaction.addEventListener("click", () => {
+  reaction.addEventListener("click", async () => {
+    if (apiMode) {
+      try {
+        const result = await window.newsArsSession.apiRequest("interacciones.php", {
+          method: "POST",
+          csrf: true,
+          body: { accion: "reaccion", id_publicacion: post.apiId, tipo: "like" },
+        });
+        post.liked = Boolean(result.datos.mi_reaccion);
+        post.reactions = Number(result.datos.total_reacciones) || 0;
+        profile.metrics.reactionsTotal = profile.posts.reduce((total, item) => total + item.reactions, 0);
+        refreshStats(profile);
+        reaction.textContent = `${post.liked ? "♥" : "♡"} ${formatNumber(post.reactions)}`;
+        reaction.setAttribute("aria-pressed", String(post.liked));
+      } catch (error) {
+        showToast(error.message);
+      }
+      return;
+    }
     post.liked = !post.liked;
     post.reactions += post.liked ? 1 : -1;
     profile.metrics.reactionsTotal += post.liked ? 1 : -1;
@@ -397,7 +506,6 @@ function createPostCard(post, profile) {
     reaction.setAttribute("aria-pressed", String(post.liked));
     reaction.setAttribute("aria-label", `${post.liked ? "Quitar reacción" : "Reaccionar a"}: ${post.title}`);
     refreshStats(profile);
-    // TODO [BACKEND/BD]: Enviar la reacción.
   });
   actions.append(reaction);
 
@@ -406,14 +514,25 @@ function createPostCard(post, profile) {
     pinButton.type = "button";
     pinButton.setAttribute("aria-pressed", String(Boolean(post.isPinned)));
     pinButton.setAttribute("aria-label", `${post.isPinned ? "Desfijar" : "Fijar"} publicación: ${post.title}`);
-    pinButton.addEventListener("click", () => {
+    pinButton.addEventListener("click", async () => {
       const shouldPin = !post.isPinned;
+      if (apiMode) {
+        try {
+          await window.newsArsSession.apiRequest("publicaciones.php", {
+            method: "POST",
+            csrf: true,
+            body: { accion: "fijar", id_publicacion: post.apiId, es_fijada: shouldPin },
+          });
+        } catch (error) {
+          showToast(error.message);
+          return;
+        }
+      }
       profile.posts.forEach((item) => {
         item.isPinned = shouldPin && item.id === post.id;
       });
       renderPosts(profile);
       showToast(shouldPin ? "Publicación fijada en la parte superior del muro." : "Publicación desfijada.");
-      // TODO [BACKEND/BD]: Guardar la publicación fijada.
     });
     actions.append(pinButton);
   }
@@ -421,7 +540,7 @@ function createPostCard(post, profile) {
   copy.append(authorRow);
 
   const details = createElement("details", "post-comments");
-  const summary = createElement("summary", "", `Comentarios (${post.comments.length})`);
+  const summary = createElement("summary", "", `Comentarios (${post.commentCount ?? post.comments.length})`);
   details.append(summary);
   if (post.comments.length) {
     const comments = createElement("ul", "comment-list");
@@ -702,7 +821,7 @@ function clearValidationMessage(form) {
   form.querySelectorAll("[aria-invalid='true']").forEach((field) => field.removeAttribute("aria-invalid"));
 }
 
-document.querySelector("#edit-profile-form").addEventListener("submit", (event) => {
+document.querySelector("#edit-profile-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   clearValidationMessage(form);
@@ -718,6 +837,38 @@ document.querySelector("#edit-profile-form").addEventListener("submit", (event) 
   }
 
   const profile = currentProfile();
+  if (apiMode) {
+    const accentToApi = { violet: "morado", blue: "azul", orange: "naranja" };
+    const statusToApi = { creating: "Creando", online: "En línea", exploring: "Explorando mundos" };
+    try {
+      const result = await window.newsArsSession.apiRequest("perfil.php", {
+        method: "POST",
+        csrf: true,
+        body: {
+          nombre_completo: form.elements.name.value.trim(),
+          username: handle,
+          rol_creativo: form.elements.role.value.trim(),
+          estado_texto: statusToApi[form.elements.status.value] || "Creando",
+          ubicacion: form.elements.world.value.trim(),
+          sitio_web: form.elements.website.value.trim(),
+          biografia: form.elements.bio.value.trim(),
+          color_acento: accentToApi[form.elements.accent.value] || "morado",
+        },
+      });
+      if (result.user) {
+        window.newsArsSession.updateUser({
+          name: result.user.name,
+          handle: result.user.handle,
+          initials: initialsFromName(result.user.name),
+          role: result.user.role,
+          color: result.user.color,
+        });
+      }
+    } catch (error) {
+      setValidationMessage(form, error.message);
+      return;
+    }
+  }
   const previousAvatarUrl = profile.avatarUrl;
   const previousBannerUrl = profile.bannerUrl;
   const avatarChanged = Boolean(pendingAvatarUrl);
@@ -730,12 +881,12 @@ document.querySelector("#edit-profile-form").addEventListener("submit", (event) 
   profile.website = form.elements.website.value.trim();
   profile.bio = form.elements.bio.value.trim();
   profile.accent = form.elements.accent.value;
-  if (pendingAvatarUrl) {
+  if (pendingAvatarUrl && !apiMode) {
     profile.avatarUrl = pendingAvatarUrl;
     pendingAvatarUrl = "";
     releaseObjectUrl(previousAvatarUrl);
   }
-  if (pendingBannerUrl) {
+  if (pendingBannerUrl && !apiMode) {
     profile.bannerUrl = pendingBannerUrl;
     pendingBannerUrl = "";
     releaseObjectUrl(previousBannerUrl);
@@ -757,10 +908,13 @@ document.querySelector("#edit-profile-form").addEventListener("submit", (event) 
     initials: initialsFromName(profile.name),
     role: profile.role,
   });
-  // TODO [BACKEND/BD]: Enviar actualización (tabla usuarios).
   renderProfile();
   document.querySelector("#edit-profile-dialog").close();
-  showToast("Perfil actualizado en esta sesión de prueba; los cambios no se guardaron.");
+  showToast(apiMode
+    ? (avatarChanged || bannerChanged
+      ? "Perfil guardado. Las imágenes de vista previa no se subieron al servidor."
+      : "Perfil guardado.")
+    : "Perfil actualizado en esta sesión de prueba; los cambios no se guardaron.");
 });
 
 document.querySelector("#edit-profile-dialog").addEventListener("close", () => {
@@ -788,7 +942,7 @@ document.querySelector("#post-image").addEventListener("change", (event) => {
   updatePostImagePreview(event.currentTarget.files[0] || null);
 });
 
-document.querySelector("#new-post-form").addEventListener("submit", (event) => {
+document.querySelector("#new-post-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   clearValidationMessage(form);
@@ -802,6 +956,48 @@ document.querySelector("#new-post-form").addEventListener("submit", (event) => {
     .filter(Boolean)
     .map((tag) => (tag.startsWith("#") ? tag : `#${tag}`));
   const profile = currentProfile();
+  const imageSelected = Boolean(pendingPostImageUrl);
+  if (apiMode) {
+    const categoryToApi = {
+      "Arte / Ilustración": "arte",
+      Noticia: "noticia",
+      "Proyecto / Mundo": "proyecto",
+      "DevLog / Proceso": "devlog",
+    };
+    try {
+      const result = await window.newsArsSession.apiRequest("publicaciones.php", {
+        method: "POST",
+        csrf: true,
+        body: {
+          accion: "crear",
+          titulo: form.elements.title.value.trim(),
+          contenido: form.elements.description.value.trim(),
+          categoria: categoryToApi[form.elements.category.value] || form.elements.category.value,
+          etiquetas: tags,
+        },
+      });
+      const created = result.publicacion;
+      profile.posts.unshift({
+        id: String(created.id),
+        apiId: Number(created.id),
+        title: created.titulo,
+        description: created.contenido,
+        category: mapApiCategory(created.categoria),
+        date: String(created.creado_en).slice(0, 10),
+        tags: (created.etiquetas || []).map((tag) => `#${tag}`),
+        art: "planet",
+        imageUrl: "",
+        reactions: 0,
+        liked: false,
+        isPinned: false,
+        comments: [],
+      });
+      releaseObjectUrl(pendingPostImageUrl);
+    } catch (error) {
+      setValidationMessage(form, error.message);
+      return;
+    }
+  } else {
   profile.posts.unshift({
     id: `post-${Date.now()}`,
     title: form.elements.title.value.trim(),
@@ -816,6 +1012,7 @@ document.querySelector("#new-post-form").addEventListener("submit", (event) => {
     isPinned: false,
     comments: [],
   });
+  }
   window.newsArsSession.record("Nueva publicación desde perfil", {
     title: form.elements.title.value.trim(),
     description: form.elements.description.value.trim(),
@@ -825,13 +1022,16 @@ document.querySelector("#new-post-form").addEventListener("submit", (event) => {
   });
   pendingPostImageUrl = "";
 
-  // TODO [BACKEND/BD]: Enviar publicación e imagen (tabla publicaciones).
   renderPosts(profile);
   setActiveTab("wall", false);
   document.querySelector("#new-post-dialog").close();
   form.reset();
   document.querySelector("#post-image-preview-wrap").hidden = true;
-  showToast("Publicación añadida temporalmente a tu muro.");
+  showToast(apiMode
+    ? (imageSelected
+      ? "Publicación guardada; la imagen de vista previa no se subió al servidor."
+      : "Publicación guardada.")
+    : "Publicación añadida temporalmente a tu muro.");
 });
 
 document.querySelector("#new-post-dialog").addEventListener("close", () => {
@@ -848,15 +1048,25 @@ document.querySelector("#view-mode-toggle").addEventListener("click", () => {
 });
 
 document.querySelector("#follow-button").addEventListener("click", () => {
+  if (apiMode) {
+    showToast("Seguir creadores estará disponible cuando se integre el endpoint de seguidores.");
+    return;
+  }
   const profile = currentProfile();
   profile.isFollowing = !profile.isFollowing;
   profile.metrics.followers += profile.isFollowing ? 1 : -1;
   renderProfileHeader(profile);
   showToast(profile.isFollowing ? `Ahora sigues a ${profile.name}.` : `Dejaste de seguir a ${profile.name}.`);
-  // TODO [BACKEND/BD]: Enviar la relación de seguimiento (tabla seguidores).
 });
 
 document.querySelector("#message-button").addEventListener("click", () => {
+  if (apiMode) {
+    const recipientId = Number(document.querySelector("#message-button").dataset.userId || apiProfileId);
+    if (recipientId > 0) {
+      window.location.href = `mensajes.html?user=${encodeURIComponent(recipientId)}`;
+    }
+    return;
+  }
   const creator = window.mockData.creators.find((item) => item.handle === currentProfile().handle);
   const conversation = creator && window.mockData.conversations.find((item) => item.userId === creator.id);
   if (!conversation) {
@@ -885,6 +1095,10 @@ function renderConnections() {
   const users = mockUserData.connections[activeConnectionsTab];
   list.replaceChildren();
   title.textContent = activeConnectionsTab === "followers" ? "Seguidores" : "Siguiendo";
+  if (apiMode) {
+    list.append(createElement("li", "empty-state", "La lista detallada de conexiones todavía no está disponible en modo API."));
+    return;
+  }
 
   users.forEach((person) => {
     const item = createElement("li", "connection-item");
@@ -898,12 +1112,15 @@ function renderConnections() {
     button.type = "button";
     button.setAttribute("aria-pressed", String(person.followedByMe));
     button.addEventListener("click", () => {
+      if (apiMode) {
+        showToast("Seguir creadores estará disponible cuando se integre el endpoint de seguidores.");
+        return;
+      }
       person.followedByMe = !person.followedByMe;
       const profile = currentProfile();
       profile.metrics.following += person.followedByMe ? 1 : -1;
       renderConnections();
       refreshStats(profile);
-      // TODO [BACKEND/BD]: Sincronizar la relación (tabla seguidores).
     });
     item.append(avatar, info, button);
     list.append(item);
@@ -938,4 +1155,17 @@ window.addEventListener("beforeunload", () => {
   objectUrls.forEach((url) => URL.revokeObjectURL(url));
 });
 
-renderProfile();
+if (apiMode) {
+  document.querySelector("#profile-name").textContent = "Cargando perfil…";
+  document.querySelector("#post-list").replaceChildren(createElement("p", "empty-state", "Cargando publicaciones…"));
+  loadApiProfile().catch((error) => {
+    document.querySelector("#main-content").removeAttribute("aria-busy");
+    document.querySelector("#profile-name").textContent = "Perfil no disponible";
+    document.querySelector("#post-list").replaceChildren(
+      createElement("p", "empty-state", `No se pudo cargar el perfil: ${error.message}`),
+    );
+    console.error("[NewsArs API] No se pudo cargar el perfil.", error);
+  });
+} else {
+  renderProfile();
+}
