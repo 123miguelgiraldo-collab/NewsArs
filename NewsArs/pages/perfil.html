@@ -260,11 +260,11 @@
             </div>
             <div class="field">
               <label for="edit-role">Rol creativo</label>
-              <input id="edit-role" name="role" type="text" required maxlength="50">
+              <input id="edit-role" name="role" type="text" maxlength="50">
             </div>
             <div class="field">
               <label for="edit-status">Estado</label>
-              <select id="edit-status" name="status" required>
+              <select id="edit-status" name="status">
                 <option value="creating">Creando</option>
                 <option value="online">En línea</option>
                 <option value="exploring">Explorando mundos</option>
@@ -280,7 +280,7 @@
             </div>
             <div class="field field-full">
               <label for="edit-bio">Biografía</label>
-              <textarea id="edit-bio" name="bio" rows="3" required minlength="10" maxlength="180"></textarea>
+              <textarea id="edit-bio" name="bio" rows="3" maxlength="180"></textarea>
               <span class="field-hint"><span id="bio-character-count">0</span>/180 caracteres</span>
             </div>
             <div class="field field-full">
@@ -335,7 +335,7 @@
             </div>
           </div>
           <div class="field">
-            <label for="post-image">Imagen de muestra <span>(opcional, solo vista previa local)</span></label>
+            <label for="post-image">Imagen de muestra <span>(opcional)</span></label>
             <input id="post-image" name="image" type="file" accept="image/*">
           </div>
           <div class="upload-preview" id="post-image-preview-wrap" hidden>

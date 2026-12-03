@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Avatar predeterminado">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#31245d"/>
+      <stop offset="1" stop-color="#9868d8"/>
+    </linearGradient>
+    <linearGradient id="figure" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ffe4c5"/>
+      <stop offset="1" stop-color="#efa4a8"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="160" rx="80" fill="url(#background)"/>
+  <circle cx="80" cy="61" r="29" fill="url(#figure)"/>
+  <path d="M25 151c5-32 26-49 55-49s50 17 55 49" fill="url(#figure)"/>
+  <circle cx="125" cy="34" r="4" fill="#ffd47a"/>
+  <path d="m31 39 3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#d7c6ff"/>
+</svg>

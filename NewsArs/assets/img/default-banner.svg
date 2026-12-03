@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" role="img" aria-label="Banner predeterminado">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#21183f"/>
+      <stop offset=".55" stop-color="#6749a1"/>
+      <stop offset="1" stop-color="#dc8b71"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#f9d79c" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#f9d79c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="400" fill="url(#sky)"/>
+  <circle cx="910" cy="115" r="190" fill="url(#glow)"/>
+  <circle cx="910" cy="115" r="61" fill="#f3c58b" fill-opacity=".92"/>
+  <path d="M0 315c163-68 295-59 451-9s265 55 402-5 236-53 347 8v91H0z" fill="#19152e" fill-opacity=".68"/>
+  <path d="M0 355c191-49 322-18 491 8s323 0 430-42 191-43 279-10v89H0z" fill="#111019" fill-opacity=".7"/>
+  <g fill="#fff3dc">
+    <circle cx="162" cy="89" r="3"/>
+    <circle cx="338" cy="157" r="2"/>
+    <circle cx="554" cy="76" r="3"/>
+    <circle cx="719" cy="210" r="2"/>
+    <circle cx="1052" cy="264" r="3"/>
+    <circle cx="1087" cy="65" r="2"/>
+  </g>
+</svg>

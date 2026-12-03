@@ -115,7 +115,7 @@
     if (post.author.color) avatar.style.background = `linear-gradient(140deg, ${post.author.color}, #433767)`;
     if (post.author.avatarUrl) {
       const image = make("img");
-      image.src = post.author.avatarUrl;
+      image.src = window.newsArsSession.assetUrl(post.author.avatarUrl);
       image.alt = "";
       avatar.replaceChildren(image);
     }
@@ -131,7 +131,7 @@
     art.setAttribute("role", "img");
     art.setAttribute("aria-label", `Imagen de muestra: ${post.title}`);
     if (post.imageUrl) {
-      art.style.backgroundImage = `linear-gradient(0deg, rgba(10, 8, 15, 0.18), rgba(10, 8, 15, 0.02)), url("${post.imageUrl}")`;
+      art.style.backgroundImage = `linear-gradient(0deg, rgba(10, 8, 15, 0.18), rgba(10, 8, 15, 0.02)), url("${window.newsArsSession.assetUrl(post.imageUrl)}")`;
     }
     article.append(art);
 
@@ -396,6 +396,8 @@
       .filter(Boolean)
       .map((tag) => tag.startsWith("#") ? tag : `#${tag}`);
     if (apiMode) {
+      const imageFile = form.elements.image.files[0] || null;
+      let imageUploadFailed = false;
       try {
         const result = await window.newsArsSession.apiRequest("publicaciones.php", {
           method: "POST",
@@ -408,12 +410,20 @@
             etiquetas: tags,
           },
         });
-        feedPosts.unshift(mapApiPost(result.publicacion));
-        if (pendingImageUrl) {
-          window.showNewsArsToast("Publicación guardada; la imagen de vista previa no se subió al servidor.");
-        } else {
-          window.showNewsArsToast("Publicación guardada.");
+        const post = mapApiPost(result.publicacion);
+        if (imageFile) {
+          try {
+            const upload = await window.newsArsSession.uploadImage(imageFile, "publicacion", result.publicacion.id);
+            post.imageUrl = upload.url;
+          } catch (error) {
+            imageUploadFailed = true;
+            console.error("[NewsArs API] No se pudo subir la imagen de la publicación.", error);
+          }
         }
+        feedPosts.unshift(post);
+        window.showNewsArsToast(imageUploadFailed
+          ? "Publicación guardada, pero no se pudo subir la imagen."
+          : "Publicación guardada.");
         releaseUrl(pendingImageUrl);
         pendingImageUrl = "";
         activeFilter = "all";
@@ -528,7 +538,7 @@
   renderFeed();
   if (apiMode) {
     document.querySelector("#feed-post-form .local-demo-note").textContent =
-      "La publicación se guarda en NewsArs; las imágenes seleccionadas solo se muestran como vista previa.";
+      "La imagen se sube a NewsArs cuando publicas.";
     const sessionUser = window.newsArsSession.getUser();
     const signedIn = Boolean(sessionUser);
     document.querySelector("#sidebar-name").textContent = signedIn ? sessionUser.name : "Invitado";

@@ -2,7 +2,7 @@
 
 (function () {
   // Change to "api" when the PHP endpoints are served over HTTP(S).
-  const AUTH_MODE = "mock";
+  const AUTH_MODE = "api";
   const requestedApiMode = AUTH_MODE === "api";
   const apiMode = requestedApiMode && /^https?:$/.test(window.location.protocol);
   if (requestedApiMode && !apiMode) {
@@ -72,7 +72,7 @@
     return { authenticated: false, user: null, events: [] };
   }
 
-  let state = apiMode
+  let state = requestedApiMode
     ? { authenticated: false, user: null, events: [] }
     : readSession();
   let csrfToken = "";
@@ -83,7 +83,7 @@
   let accessReason = "Esta sección forma parte del espacio para usuarios.";
 
   function saveSession() {
-    if (apiMode) {
+    if (requestedApiMode) {
       return;
     }
     window.name = `${SESSION_PREFIX}${JSON.stringify(state)}`;
@@ -104,8 +104,12 @@
       headers: { Accept: "application/json" },
     };
     if (options.body !== undefined) {
-      requestOptions.headers["Content-Type"] = "application/json";
-      requestOptions.body = JSON.stringify(options.body);
+      if (typeof FormData !== "undefined" && options.body instanceof FormData) {
+        requestOptions.body = options.body;
+      } else {
+        requestOptions.headers["Content-Type"] = "application/json";
+        requestOptions.body = JSON.stringify(options.body);
+      }
     }
     if (options.csrf && csrfToken) {
       requestOptions.headers["X-CSRF-Token"] = csrfToken;
@@ -122,6 +126,38 @@
       throw new Error(result?.error || `La solicitud falló (${response.status}).`);
     }
     return result;
+  }
+
+  async function uploadImage(file, type, postId) {
+    if (!(file instanceof File)) {
+      throw new Error("Selecciona una imagen válida.");
+    }
+    const formData = new FormData();
+    formData.set("tipo", type);
+    formData.set("imagen", file);
+    if (postId !== undefined && postId !== null) {
+      formData.set("id_publicacion", String(postId));
+    }
+    return apiRequest("subir_imagen.php", {
+      method: "POST",
+      body: formData,
+      csrf: true,
+    });
+  }
+
+  function assetUrl(value) {
+    const source = String(value || "").trim();
+    if (!source) {
+      return "";
+    }
+    if (/^(?:https?:|data:|blob:)/i.test(source) || source.startsWith("/")) {
+      return source;
+    }
+    let path = source.replace(/^\.?\//, "");
+    path = path.replace(/^assets\/img\/default-avatar\.png$/i, "assets/img/default-avatar.svg");
+    path = path.replace(/^assets\/img\/default-banner\.png$/i, "assets/img/default-banner.svg");
+    const prefix = document.body.dataset.page === "home" ? "" : "../";
+    return `${prefix}${path}`;
   }
 
   function updateServerSession(result) {
@@ -259,15 +295,15 @@
     accessDialog.innerHTML = `
       <div class="session-dialog-content">
         <button class="session-dialog-close" type="button" aria-label="Cerrar ventana">×</button>
-        <p class="social-eyebrow">NEWSARS · ACCESO DE PRUEBA</p>
+        <p class="social-eyebrow">${requestedApiMode ? "NEWSARS · ACCESO" : "NEWSARS · ACCESO DE PRUEBA"}</p>
         <h2 id="session-dialog-title">Tu siguiente idea empieza al entrar.</h2>
         <p class="session-dialog-message"></p>
         <div class="session-dialog-actions">
           <a class="social-button social-button-primary session-login-link">Iniciar sesión</a>
           <a class="social-button session-register-link">Registrarse</a>
         </div>
-        <p class="local-demo-note">${apiMode
-          ? "El modo PHP envía los datos al servidor configurado; usa HTTPS fuera del entorno local."
+        <p class="local-demo-note">${requestedApiMode
+          ? "Tus credenciales se validan en el servidor configurado."
           : "La sesión de prueba solo existe en esta pestaña y no envía credenciales."}</p>
       </div>`;
     document.body.append(accessDialog);
@@ -290,7 +326,7 @@
   }
 
   function renderInspector() {
-    if (!inspector) {
+    if (requestedApiMode || !inspector) {
       return;
     }
 
@@ -317,6 +353,9 @@
   }
 
   function createInspector() {
+    if (requestedApiMode) {
+      return;
+    }
     inspector = document.createElement("details");
     inspector.className = "session-inspector";
     inspector.innerHTML = `
@@ -378,20 +417,29 @@
     header.querySelector(".session-tools")?.remove();
     const tools = document.createElement("div");
     tools.className = "session-tools";
-    const userStatus = document.createElement("span");
-    userStatus.className = "session-user-status";
-    const mode = document.createElement("strong");
-    mode.textContent = state.authenticated
-      ? "Modo Usuario · Logueado"
-      : "Modo Invitado · No logueado";
-    const identity = document.createElement("small");
-    identity.textContent = state.authenticated && state.user
-      ? `${state.user.name} · @${state.user.handle}`
-      : "Contenido público";
-    userStatus.append(mode, identity);
-    tools.append(userStatus);
+    if (requestedApiMode) {
+      if (state.authenticated && state.user) {
+        const identity = document.createElement("span");
+        identity.className = "session-user-status";
+        identity.textContent = `${state.user.name} · @${state.user.handle}`;
+        tools.append(identity);
+      }
+    } else {
+      const userStatus = document.createElement("span");
+      userStatus.className = "session-user-status";
+      const mode = document.createElement("strong");
+      mode.textContent = state.authenticated
+        ? "Modo Usuario · Logueado"
+        : "Modo Invitado · No logueado";
+      const identity = document.createElement("small");
+      identity.textContent = state.authenticated && state.user
+        ? `${state.user.name} · @${state.user.handle}`
+        : "Contenido público";
+      userStatus.append(mode, identity);
+      tools.append(userStatus);
+    }
 
-    if (!apiMode) {
+    if (!requestedApiMode) {
       const toggle = document.createElement("button");
       toggle.className = "session-mode-toggle";
       toggle.type = "button";
@@ -441,7 +489,7 @@
     const main = document.querySelector("#main-content");
     const gateId = "session-access-required";
     let gate = document.getElementById(gateId);
-    const publicApiProfile = apiMode && pageName === "profile";
+    const publicApiProfile = requestedApiMode && pageName === "profile";
     const requiresAuthentication = PRIVATE_PAGES.has(pageName) && !state.authenticated && !publicApiProfile;
 
     if (main) {
@@ -569,6 +617,7 @@
   window.newsArsSession = {
     activate,
     apiRequest,
+    assetUrl,
     isApiMode: () => apiMode,
     isAuthenticated: () => state.authenticated,
     getUser: () => state.user ? { ...state.user } : null,
@@ -583,5 +632,6 @@
     refresh,
     requireLogin,
     updateUser,
+    uploadImage,
   };
 })();

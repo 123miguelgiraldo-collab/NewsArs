@@ -169,6 +169,10 @@ foreach ($allowedFields as $field => $rules) {
         continue;
     }
     $value = $input[$field];
+    if ($value === null && in_array($field, ['rol_creativo', 'biografia', 'estado_texto', 'ubicacion', 'sitio_web'], true)) {
+        $updates[$field] = null;
+        continue;
+    }
     if ($rules['type'] === 'boolean') {
         if (!is_bool($value) && !in_array($value, [0, 1, '0', '1'], true)) {
             newsars_json_response(['ok' => false, 'error' => "El campo {$field} debe ser booleano."], 422);
@@ -199,7 +203,9 @@ foreach ($allowedFields as $field => $rules) {
             newsars_json_response(['ok' => false, 'error' => 'El sitio web debe ser una URL HTTP o HTTPS válida.'], 422);
         }
     }
-    $updates[$field] = $value === '' && in_array($field, ['biografia', 'ubicacion', 'sitio_web'], true) ? null : $value;
+    $updates[$field] = $value === '' && in_array($field, ['rol_creativo', 'biografia', 'estado_texto', 'ubicacion', 'sitio_web'], true)
+        ? null
+        : $value;
 }
 if (!$updates) {
     newsars_json_response(['ok' => false, 'error' => 'No hay campos válidos para actualizar.'], 422);

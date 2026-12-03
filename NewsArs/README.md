@@ -140,11 +140,14 @@ Los endpoints de autenticación son `api/registro.php`, `api/login.php`,
 correspondiente en `configuracion_usuario`; el usuario se deriva del nombre y
 se hace único. Las operaciones sociales usan también `api/perfil.php`,
 `api/publicaciones.php`, `api/interacciones.php`, `api/mensajes.php`,
-`api/notificaciones.php` y `api/configuracion.php`. Las solicitudes usan JSON,
-PDO con preparaciones nativas y `utf8mb4`, `password_hash` / `password_verify`,
-sesión PHP con cookie `HttpOnly` y token CSRF. Las respuestas no exponen hashes
-ni detalles internos de la conexión. Las imágenes seleccionadas en el perfil y
-las publicaciones solo tienen vista previa local; no se suben al servidor.
+`api/notificaciones.php`, `api/configuracion.php` y `api/subir_imagen.php`. Las
+solicitudes usan JSON, PDO con preparaciones nativas y `utf8mb4`,
+`password_hash` / `password_verify`, sesión PHP con cookie `HttpOnly` y token
+CSRF. Las respuestas no exponen hashes ni detalles internos de la conexión.
+En modo API, avatares, banners e imágenes de publicaciones se suben a
+`assets/uploads/`; se validan por MIME real y se aceptan JPEG, PNG, WebP y GIF
+de hasta 5 MB. En modo mock, las imágenes solo usan una vista previa local y
+no se suben.
 
 En modo API, la autenticación depende de la sesión PHP del servidor; el modo
 mock sigue siendo el predeterminado y no necesita PHP ni MariaDB.

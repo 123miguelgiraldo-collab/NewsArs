@@ -51,7 +51,7 @@
       avatar.style.background = `linear-gradient(140deg, ${creator.color}, #433767)`;
       if (creator.avatarUrl) {
         const image = make("img");
-        image.src = creator.avatarUrl;
+        image.src = window.newsArsSession.assetUrl(creator.avatarUrl);
         image.alt = "";
         avatar.replaceChildren(image);
       }

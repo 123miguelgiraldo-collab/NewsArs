@@ -304,7 +304,7 @@ async function loadApiProfile() {
   document.querySelector("#main-content").removeAttribute("aria-busy");
   document.querySelector("#view-mode-toggle").hidden = true;
   document.querySelector("#new-post-form .local-only-note").textContent =
-    "La publicación se guarda en NewsArs; las imágenes seleccionadas solo se muestran como vista previa.";
+    "La publicación y la imagen se guardan en NewsArs.";
   document.querySelector("#connections-dialog .local-only-note").textContent =
     "Las listas detalladas de conexiones todavía no están disponibles en modo API.";
   if (!profile.isOwner) {
@@ -341,7 +341,7 @@ function setAvatarContents(container, profile) {
   container.replaceChildren();
   if (profile.avatarUrl) {
     const image = createElement("img");
-    image.src = profile.avatarUrl;
+    image.src = window.newsArsSession.assetUrl(profile.avatarUrl);
     image.alt = "";
     container.append(image);
     return;
@@ -357,7 +357,7 @@ function setBannerBackground(container, profile) {
     : "violet";
   container.classList.add(`banner-${allowedTheme}`);
   container.style.backgroundImage = profile.bannerUrl
-    ? `linear-gradient(0deg, rgba(14, 12, 20, 0.32), rgba(14, 12, 20, 0.04)), url("${profile.bannerUrl}")`
+    ? `linear-gradient(0deg, rgba(14, 12, 20, 0.32), rgba(14, 12, 20, 0.04)), url("${window.newsArsSession.assetUrl(profile.bannerUrl)}")`
     : "";
 }
 
@@ -445,7 +445,7 @@ function createPostCard(post, profile) {
   art.setAttribute("aria-label", post.imageUrl ? `Imagen de la publicación: ${post.title}` : `Ilustración de muestra: ${post.title}`);
   if (post.imageUrl) {
     art.classList.add("art-custom-image");
-    art.style.backgroundImage = `linear-gradient(0deg, rgba(10, 8, 15, 0.2), rgba(10, 8, 15, 0.02)), url("${post.imageUrl}")`;
+    art.style.backgroundImage = `linear-gradient(0deg, rgba(10, 8, 15, 0.2), rgba(10, 8, 15, 0.02)), url("${window.newsArsSession.assetUrl(post.imageUrl)}")`;
   }
   const categoryLabel = createElement("span", "post-art-label", post.category);
   art.append(categoryLabel);
@@ -837,6 +837,11 @@ document.querySelector("#edit-profile-form").addEventListener("submit", async (e
   }
 
   const profile = currentProfile();
+  const avatarFile = form.elements.avatar.files[0] || null;
+  const bannerFile = form.elements.banner.files[0] || null;
+  let uploadedAvatarUrl = "";
+  let uploadedBannerUrl = "";
+  const uploadFailures = [];
   if (apiMode) {
     const accentToApi = { violet: "morado", blue: "azul", orange: "naranja" };
     const statusToApi = { creating: "Creando", online: "En línea", exploring: "Explorando mundos" };
@@ -864,6 +869,20 @@ document.querySelector("#edit-profile-form").addEventListener("submit", async (e
           color: result.user.color,
         });
       }
+      if (avatarFile) {
+        try {
+          uploadedAvatarUrl = (await window.newsArsSession.uploadImage(avatarFile, "avatar")).url;
+        } catch (error) {
+          uploadFailures.push(`avatar: ${error.message}`);
+        }
+      }
+      if (bannerFile) {
+        try {
+          uploadedBannerUrl = (await window.newsArsSession.uploadImage(bannerFile, "banner")).url;
+        } catch (error) {
+          uploadFailures.push(`banner: ${error.message}`);
+        }
+      }
     } catch (error) {
       setValidationMessage(form, error.message);
       return;
@@ -881,6 +900,12 @@ document.querySelector("#edit-profile-form").addEventListener("submit", async (e
   profile.website = form.elements.website.value.trim();
   profile.bio = form.elements.bio.value.trim();
   profile.accent = form.elements.accent.value;
+  if (uploadedAvatarUrl) {
+    profile.avatarUrl = uploadedAvatarUrl;
+  }
+  if (uploadedBannerUrl) {
+    profile.bannerUrl = uploadedBannerUrl;
+  }
   if (pendingAvatarUrl && !apiMode) {
     profile.avatarUrl = pendingAvatarUrl;
     pendingAvatarUrl = "";
@@ -911,8 +936,8 @@ document.querySelector("#edit-profile-form").addEventListener("submit", async (e
   renderProfile();
   document.querySelector("#edit-profile-dialog").close();
   showToast(apiMode
-    ? (avatarChanged || bannerChanged
-      ? "Perfil guardado. Las imágenes de vista previa no se subieron al servidor."
+    ? (uploadFailures.length
+      ? `Perfil guardado, pero no se pudo subir ${uploadFailures.join("; ")}.`
       : "Perfil guardado.")
     : "Perfil actualizado en esta sesión de prueba; los cambios no se guardaron.");
 });
@@ -957,6 +982,8 @@ document.querySelector("#new-post-form").addEventListener("submit", async (event
     .map((tag) => (tag.startsWith("#") ? tag : `#${tag}`));
   const profile = currentProfile();
   const imageSelected = Boolean(pendingPostImageUrl);
+  const imageFile = form.elements.image.files[0] || null;
+  let imageUploadFailed = false;
   if (apiMode) {
     const categoryToApi = {
       "Arte / Ilustración": "arte",
@@ -977,7 +1004,7 @@ document.querySelector("#new-post-form").addEventListener("submit", async (event
         },
       });
       const created = result.publicacion;
-      profile.posts.unshift({
+      const newPost = {
         id: String(created.id),
         apiId: Number(created.id),
         title: created.titulo,
@@ -991,7 +1018,17 @@ document.querySelector("#new-post-form").addEventListener("submit", async (event
         liked: false,
         isPinned: false,
         comments: [],
-      });
+      };
+      profile.posts.unshift(newPost);
+      if (imageFile) {
+        try {
+          const upload = await window.newsArsSession.uploadImage(imageFile, "publicacion", created.id);
+          newPost.imageUrl = upload.url;
+        } catch (error) {
+          imageUploadFailed = true;
+          console.error("[NewsArs API] No se pudo subir la imagen de la publicación.", error);
+        }
+      }
       releaseObjectUrl(pendingPostImageUrl);
     } catch (error) {
       setValidationMessage(form, error.message);
@@ -1028,8 +1065,8 @@ document.querySelector("#new-post-form").addEventListener("submit", async (event
   form.reset();
   document.querySelector("#post-image-preview-wrap").hidden = true;
   showToast(apiMode
-    ? (imageSelected
-      ? "Publicación guardada; la imagen de vista previa no se subió al servidor."
+    ? (imageUploadFailed
+      ? "Publicación guardada, pero no se pudo subir la imagen."
       : "Publicación guardada.")
     : "Publicación añadida temporalmente a tu muro.");
 });
