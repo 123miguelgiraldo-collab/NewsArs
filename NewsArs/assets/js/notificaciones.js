@@ -4,7 +4,8 @@
   const mockData = window.mockData;
   const apiMode = window.newsArsSession.isApiMode();
   const list = document.querySelector("#notification-list");
-  let notifications = mockData.notifications;
+  let notifications = apiMode ? [] : mockData.notifications;
+  let apiDataLoaded = !apiMode;
   let unreadCount = null;
   let activeFilter = "all";
   const iconByType = {
@@ -23,6 +24,10 @@
 
   function render() {
     list.replaceChildren();
+    if (apiMode && !apiDataLoaded) {
+      list.append(make("p", "no-results", "Cargando notificaciones…"));
+      return;
+    }
     const visibleNotifications = notifications.filter((item) => activeFilter === "all" || item.type === activeFilter);
     if (!visibleNotifications.length) {
       list.append(make("p", "no-results", "No hay notificaciones en esta categoría."));
@@ -130,6 +135,7 @@
       read: Boolean(item.leida),
     }));
     unreadCount = Number(result.no_leidas) || 0;
+    apiDataLoaded = true;
     window.newsArsUnreadNotificationCount = unreadCount;
     render();
     window.refreshNewsArsNotificationBadges();
@@ -138,9 +144,16 @@
   render();
   if (apiMode) {
     document.querySelector(".local-demo-note").textContent = "El estado de lectura se sincroniza con tu cuenta.";
-    loadApiNotifications().catch((error) => {
-      list.replaceChildren(make("p", "no-results", `No se pudieron cargar las notificaciones: ${error.message}`));
-      console.error("[NewsArs API] No se pudieron cargar las notificaciones.", error);
-    });
+    document.querySelector("#mark-all-read").disabled = true;
+    loadApiNotifications()
+      .then(() => {
+        document.querySelector("#mark-all-read").disabled = false;
+      })
+      .catch((error) => {
+        apiDataLoaded = true;
+        document.querySelector("#mark-all-read").disabled = false;
+        list.replaceChildren(make("p", "no-results", `No se pudieron cargar las notificaciones: ${error.message}`));
+        console.error("[NewsArs API] No se pudieron cargar las notificaciones.", error);
+      });
   }
 })();

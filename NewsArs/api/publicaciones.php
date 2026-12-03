@@ -29,6 +29,7 @@ if ($method === 'GET') {
             'saved_viewer_id' => $viewer === null ? 0 : (int) $viewer['id'],
             'privacy_owner_id' => $viewer === null ? 0 : (int) $viewer['id'],
             'privacy_viewer_id' => $viewer === null ? 0 : (int) $viewer['id'],
+            'following_viewer_id' => $viewer === null ? 0 : (int) $viewer['id'],
         ];
         $conditions[] = '(u.perfil_privado = 0 OR u.id_usuario = :privacy_owner_id OR EXISTS ('
             . 'SELECT 1 FROM seguidores sf WHERE sf.id_seguidor = :privacy_viewer_id '
@@ -52,9 +53,11 @@ if ($method === 'GET') {
         $limit = $limit === false || $limit === null ? 100 : max(1, min(100, $limit));
         $query = $pdo->prepare(
             'SELECT p.id_publicacion, p.id_usuario, p.titulo, p.contenido, p.categoria, p.imagen_url, '
-            . 'p.es_fijada, p.creado_en, u.nombre_completo, u.username, u.avatar_url, u.color_acento, '
+            . 'p.es_fijada, p.creado_en, u.nombre_completo, u.username, u.rol_creativo, u.avatar_url, u.color_acento, '
             . '(SELECT COUNT(*) FROM reacciones r WHERE r.id_publicacion = p.id_publicacion) AS total_reacciones, '
             . '(SELECT COUNT(*) FROM comentarios c WHERE c.id_publicacion = p.id_publicacion) AS total_comentarios, '
+            . '(SELECT COUNT(*) FROM seguidores sf WHERE sf.id_seguidor = :following_viewer_id '
+            . 'AND sf.id_seguido = p.id_usuario) AS seguido_por_viewer, '
             . 'r.tipo AS mi_reaccion, g.coleccion AS mi_coleccion '
             . 'FROM publicaciones p JOIN usuarios u ON u.id_usuario = p.id_usuario '
             . 'LEFT JOIN reacciones r ON r.id_publicacion = p.id_publicacion AND r.id_usuario = :reaction_viewer_id '
@@ -114,8 +117,11 @@ if ($method === 'GET') {
                 'autor' => [
                     'nombre_completo' => (string) $row['nombre_completo'],
                     'username' => (string) $row['username'],
+                    'id' => (int) $row['id_usuario'],
+                    'rol_creativo' => (string) ($row['rol_creativo'] ?? 'Creador'),
                     'avatar_url' => (string) ($row['avatar_url'] ?? ''),
                     'color_acento' => (string) ($row['color_acento'] ?? 'morado'),
+                    'seguido_por_viewer' => (bool) $row['seguido_por_viewer'],
                 ],
                 'etiquetas' => $tagsByPost[$id] ?? [],
                 'total_reacciones' => (int) $row['total_reacciones'],

@@ -82,13 +82,27 @@
           csrf: true,
           body: preferences,
         });
-        await window.newsArsSession.apiRequest("perfil.php", {
+        const profileResult = await window.newsArsSession.apiRequest("perfil.php", {
           method: "POST",
           csrf: true,
-          body: { perfil_privado: profileVisibility !== "community" },
+          body: {
+            nombre_completo: form.elements.namedItem("displayName").value.trim(),
+            perfil_privado: profileVisibility === "private",
+            color_acento: { violet: "morado", blue: "azul", orange: "naranja" }[selectedAccent] || "morado",
+          },
         });
+        if (profileResult.user) {
+          window.newsArsSession.updateUser({
+            name: profileResult.user.name,
+            handle: profileResult.user.handle,
+            initials: profileResult.user.name.split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase(),
+            role: profileResult.user.role,
+            color: profileResult.user.color,
+          });
+        }
       } catch (error) {
-        document.querySelector("#settings-status").textContent = error.message;
+        document.querySelector("#settings-status").textContent =
+          `No se pudieron guardar todas las preferencias: ${error.message}`;
         return;
       }
     }
@@ -103,33 +117,57 @@
     settings.accent = selectedAccent;
     applyAppearance();
     document.querySelector("#settings-status").textContent = apiMode
-      ? "Preferencias de notificación, movimiento y privacidad guardadas."
+      ? "Nombre, privacidad, color y preferencias guardados en tu cuenta."
       : "Preferencias aplicadas en esta vista. No se guardaron.";
     window.showNewsArsToast(apiMode ? "Preferencias guardadas." : "Ajustes aplicados temporalmente.");
   });
 
-  loadSettings();
   if (apiMode) {
-    document.querySelector(".page-intro").textContent = "Preferencias asociadas a tu cuenta NewsArs.";
+    document.querySelector(".page-intro").textContent = "Gestiona las preferencias asociadas a tu cuenta NewsArs.";
+    document.querySelector("#account-settings h2").textContent = "Cuenta";
     document.querySelector("#account-settings .settings-description").textContent =
-      "El nombre y el correo de esta vista continúan siendo datos de demostración.";
+      "El nombre visible y las preferencias de esta página se guardan en tu cuenta.";
+    document.querySelector("#setting-email").readOnly = true;
+    document.querySelector("#setting-email").setAttribute("aria-readonly", "true");
+    ["allowMessages", "showActivity", "emailUpdates", "highContrast", "compactMode"].forEach((key) => {
+      form.elements.namedItem(key).closest(".setting-row").hidden = true;
+    });
+    document.querySelector("#notification-settings > .settings-description").textContent =
+      "Las preferencias de notificación se aplican a los avisos de tu cuenta.";
+    document.querySelector("#appearance-settings > .settings-description").textContent =
+      "El color y la preferencia de movimiento reducido se guardan en tu cuenta.";
+    document.querySelector(".settings-save-row button[type='submit']").textContent = "Guardar preferencias";
     document.querySelector(".settings-content > .local-demo-note").textContent =
-      "Las opciones disponibles en el servidor se guardan en tu cuenta; contraste, vista compacta y otros ajustes son locales.";
+      "El correo no se puede cambiar desde esta vista. Las opciones de color y las preferencias admitidas se sincronizan con tu cuenta.";
+    form.setAttribute("aria-busy", "true");
+    form.querySelectorAll("input, select, button").forEach((control) => {
+      control.disabled = true;
+    });
     Promise.all([
       window.newsArsSession.apiRequest("configuracion.php", {}),
       window.newsArsSession.apiRequest("perfil.php", {}),
     ]).then(([settingsResult, profileResult]) => {
       const saved = settingsResult.configuracion;
+      const profile = profileResult.perfil;
+      settings.displayName = profile.nombre_completo;
+      settings.email = profile.correo || "";
       settings.notifyReactions = saved.notificar_reacciones;
       settings.notifyComments = saved.notificar_comentarios;
       settings.notifyFollowers = saved.notificar_seguidores;
       settings.reduceMotion = saved.reducir_animaciones;
       settings.showOnlineStatus = saved.mostrar_estado_linea;
-      settings.profileVisibility = profileResult.perfil.perfil_privado ? "private" : "community";
+      settings.profileVisibility = profile.perfil_privado ? "private" : "community";
+      settings.accent = { morado: "violet", azul: "blue", naranja: "orange" }[profile.color_acento] || "violet";
       loadSettings();
+      form.setAttribute("aria-busy", "false");
+      form.querySelectorAll("input, select, button").forEach((control) => {
+        control.disabled = false;
+      });
     }).catch((error) => {
       document.querySelector("#settings-status").textContent = error.message;
       console.error("[NewsArs API] No se pudieron cargar las preferencias.", error);
     });
+  } else {
+    loadSettings();
   }
 })();

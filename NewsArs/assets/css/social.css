@@ -2148,3 +2148,6 @@ dialog[open]::backdrop {
     padding: 23px 18px;
   }
 }
+.profile-page #main-content[aria-busy="true"] {
+  visibility: hidden;
+}

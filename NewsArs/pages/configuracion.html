@@ -24,7 +24,7 @@
     </header>
     <main class="social-shell" id="main-content">
       <div class="page-title-row">
-        <div><p class="social-eyebrow">TU ESPACIO, A TU MANERA</p><h1>Configuración<span>.</span></h1><p class="page-intro">Ajustes de demostración aplicados solo mientras esta página está abierta.</p></div>
+        <div><p class="social-eyebrow">TU ESPACIO, A TU MANERA</p><h1>Configuración<span>.</span></h1><p class="page-intro">Preferencias de tu cuenta NewsArs.</p></div>
       </div>
       <div class="settings-layout">
         <nav class="social-card settings-nav" aria-label="Secciones de configuración">
@@ -35,13 +35,13 @@
         </nav>
         <form id="settings-form" class="settings-content">
           <section class="social-card settings-section" id="account-settings">
-            <h2>Cuenta de prueba</h2><p class="settings-description">Estos campos no verifican ni cambian una cuenta real.</p>
-            <div class="setting-row"><div class="setting-copy"><strong>Nombre visible</strong><span>Cómo apareces ante la comunidad.</span></div><div class="setting-control"><label class="visually-hidden" for="setting-display-name">Nombre visible</label><input class="social-input" id="setting-display-name" name="displayName" maxlength="60"></div></div>
-            <div class="setting-row"><div class="setting-copy"><strong>Correo de muestra</strong><span>Dato de ejemplo, no se envía ni verifica.</span></div><div class="setting-control"><label class="visually-hidden" for="setting-email">Correo de muestra</label><input class="social-input" id="setting-email" name="email" type="email"></div></div>
+            <h2>Cuenta</h2><p class="settings-description">El nombre visible y las preferencias de esta página se guardan en tu cuenta.</p>
+            <div class="setting-row"><div class="setting-copy"><strong>Nombre visible</strong><span>Cómo apareces ante la comunidad.</span></div><div class="setting-control"><label class="visually-hidden" for="setting-display-name">Nombre visible</label><input class="social-input" id="setting-display-name" name="displayName" required minlength="2" maxlength="60"></div></div>
+            <div class="setting-row"><div class="setting-copy"><strong>Correo</strong><span>Dirección asociada a tu cuenta.</span></div><div class="setting-control"><label class="visually-hidden" for="setting-email">Correo</label><input class="social-input" id="setting-email" name="email" type="email" readonly></div></div>
           </section>
           <section class="social-card settings-section" id="privacy-settings">
             <h2>Privacidad</h2><p class="settings-description">Controla cómo se vería tu experiencia en la comunidad.</p>
-            <div class="setting-row"><div class="setting-copy"><strong>Visibilidad del perfil</strong><span>Elige quién podría encontrar tu perfil.</span></div><div class="setting-control"><label class="visually-hidden" for="setting-visibility">Visibilidad del perfil</label><select class="social-select" id="setting-visibility" name="profileVisibility"><option value="community">Toda la comunidad</option><option value="followers">Solo seguidores</option><option value="private">Privado</option></select></div></div>
+            <div class="setting-row"><div class="setting-copy"><strong>Visibilidad del perfil</strong><span>Elige si tu perfil es público o privado para usuarios que no te siguen.</span></div><div class="setting-control"><label class="visually-hidden" for="setting-visibility">Visibilidad del perfil</label><select class="social-select" id="setting-visibility" name="profileVisibility"><option value="community">Toda la comunidad</option><option value="private">Privado</option></select></div></div>
             <div class="setting-row"><div class="setting-copy"><strong>Mostrar estado en línea</strong><span>Indicar cuándo estás disponible.</span></div><label class="switch-control"><input name="showOnlineStatus" type="checkbox"><span></span><span class="visually-hidden">Mostrar estado en línea</span></label></div>
             <div class="setting-row"><div class="setting-copy"><strong>Permitir mensajes</strong><span>Recibir mensajes de otros creadores (demostración).</span></div><label class="switch-control"><input name="allowMessages" type="checkbox"><span></span><span class="visually-hidden">Permitir mensajes</span></label></div>
             <div class="setting-row"><div class="setting-copy"><strong>Mostrar actividad reciente</strong><span>Compartir en qué estás trabajando.</span></div><label class="switch-control"><input name="showActivity" type="checkbox"><span></span><span class="visually-hidden">Mostrar actividad reciente</span></label></div>
@@ -60,8 +60,8 @@
             <div class="setting-row"><div class="setting-copy"><strong>Contraste reforzado</strong><span>Marcar bordes y textos con más contraste.</span></div><label class="switch-control"><input name="highContrast" type="checkbox"><span></span><span class="visually-hidden">Contraste reforzado</span></label></div>
             <div class="setting-row"><div class="setting-copy"><strong>Vista compacta</strong><span>Reducir el espacio entre elementos del muro.</span></div><label class="switch-control"><input name="compactMode" type="checkbox"><span></span><span class="visually-hidden">Vista compacta</span></label></div>
           </section>
-          <div class="settings-save-row"><p class="settings-status" id="settings-status" aria-live="polite"></p><button class="social-button social-button-primary" type="submit">Aplicar en esta vista</button></div>
-          <p class="local-demo-note">Las preferencias se conservan solo en memoria y se reinician al recargar.</p>
+          <div class="settings-save-row"><p class="settings-status" id="settings-status" aria-live="polite"></p><button class="social-button social-button-primary" type="submit">Guardar preferencias</button></div>
+          <p class="local-demo-note">Las preferencias se sincronizan con tu cuenta cuando el servidor está activo.</p>
         </form>
       </div>
     </main>

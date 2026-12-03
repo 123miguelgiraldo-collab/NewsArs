@@ -183,8 +183,29 @@ CREATE TABLE IF NOT EXISTS configuracion_usuario (
         REFERENCES usuarios(id_usuario) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- ----------------------------------------------------------------------------
+-- 11. PROYECTOS DE ESTUDIO
+-- Persiste las páginas, capas, trazos y recursos de NewsArs Studio por usuario.
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS proyectos_estudio (
+    id_proyecto_estudio INT AUTO_INCREMENT PRIMARY KEY,
+    id_usuario INT NOT NULL,
+    nombre VARCHAR(60) NOT NULL,
+    contenido_json LONGTEXT NOT NULL,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    actualizado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_proyecto_estudio_usuario FOREIGN KEY (id_usuario)
+        REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    INDEX idx_proyecto_estudio_usuario_fecha (id_usuario, actualizado_en)
+) ENGINE=InnoDB;
+
 -- Índices adicionales para acelerar consultas de feed, mensajes y notificaciones
 CREATE INDEX idx_publicaciones_fecha ON publicaciones(creado_en DESC);
 CREATE INDEX idx_publicaciones_categoria ON publicaciones(categoria);
+CREATE INDEX idx_publicaciones_usuario_fecha_categoria ON publicaciones(id_usuario, creado_en, categoria);
+CREATE INDEX idx_reacciones_publicacion_fecha ON reacciones(id_publicacion, creado_en);
+CREATE INDEX idx_comentarios_publicacion_fecha ON comentarios(id_publicacion, creado_en);
+CREATE INDEX idx_guardados_publicacion_fecha ON guardados(id_publicacion, creado_en);
+CREATE INDEX idx_seguidores_seguido_fecha ON seguidores(id_seguido, creado_en);
 CREATE INDEX idx_mensajes_chat ON mensajes(id_emisor, id_receptor, creado_en);
 CREATE INDEX idx_notificaciones_usuario ON notificaciones(id_usuario_destino, leida, creado_en DESC);

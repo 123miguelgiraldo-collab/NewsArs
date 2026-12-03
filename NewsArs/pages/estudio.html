@@ -38,9 +38,9 @@
         <div>
           <p class="social-eyebrow">TU TALLER DIGITAL</p>
           <h1>Estudio creativo<span>.</span></h1>
-          <p class="page-intro">Un espacio de trabajo continuo: compón, dibuja y ajusta cada página sin cambiar de modo.</p>
+          <p class="page-intro">Compón, dibuja y ajusta cada página de tus proyectos creativos.</p>
         </div>
-        <span class="studio-local-badge"><span aria-hidden="true">✳</span> Proyecto temporal · solo en esta pestaña</span>
+        <span class="studio-local-badge" id="studio-storage-status"><span aria-hidden="true">✳</span> Proyecto en memoria</span>
       </div>
 
       <section class="studio-project-toolbar" aria-label="Proyecto creativo">
@@ -54,6 +54,14 @@
           <span id="project-layer-count">4 capas</span>
           <span class="project-summary-divider" aria-hidden="true"></span>
           <span id="project-format-label">Post cuadrado</span>
+        </div>
+        <div class="studio-project-persistence" id="studio-project-persistence" hidden>
+          <label for="saved-projects">Proyectos guardados</label>
+          <select id="saved-projects" aria-label="Seleccionar un proyecto guardado">
+            <option value="">Selecciona un proyecto</option>
+          </select>
+          <button class="studio-quiet-button" id="load-saved-project" type="button" disabled>Cargar</button>
+          <button class="studio-publish-button" id="save-studio-project" type="button">Guardar proyecto</button>
         </div>
       </section>
 
@@ -84,7 +92,7 @@
             </div>
             <div class="studio-stage-footer">
               <span id="studio-status" role="status" aria-live="polite">Página lista para personalizar.</span>
-              <span>Las páginas y trazos se mantienen en memoria mientras editas.</span>
+              <span>Guarda el proyecto para conservar páginas y trazos.</span>
             </div>
           </section>
 
@@ -230,7 +238,7 @@
         </aside>
       </div>
 
-      <p class="local-demo-note studio-footer-note">NewsArs Studio es un prototipo local. Los cambios se mantienen solo en memoria; no se suben archivos ni se guardan en una base de datos.</p>
+      <p class="local-demo-note studio-footer-note">Los proyectos guardados están asociados a tu cuenta NewsArs.</p>
     </main>
 
     <footer class="site-footer social-footer">

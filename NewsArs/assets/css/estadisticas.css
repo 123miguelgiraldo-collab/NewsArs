@@ -57,6 +57,33 @@
   margin-bottom: 12px;
 }
 
+.stats-community-card {
+  margin-bottom: 12px;
+  padding: 15px 16px;
+}
+
+.stats-community-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 13px;
+}
+
+.stats-community-metric {
+  display: grid;
+  gap: 4px;
+}
+
+.stats-community-metric strong {
+  color: var(--social-text);
+  font-size: 17px;
+}
+
+.stats-community-metric span {
+  color: var(--social-dim);
+  font-size: 8px;
+}
+
 .stats-kpi-card {
   min-height: 112px;
   position: relative;
@@ -110,13 +137,11 @@
   opacity: 0.76;
 }
 
-.kpi-reach { --kpi-color: #bd9cff; --kpi-halo: rgba(145, 105, 207, 0.17); }
-.kpi-impressions { --kpi-color: #75baff; --kpi-halo: rgba(81, 146, 210, 0.16); }
+.kpi-posts { --kpi-color: #bd9cff; --kpi-halo: rgba(145, 105, 207, 0.17); }
 .kpi-reactions { --kpi-color: #ffad76; --kpi-halo: rgba(210, 123, 80, 0.14); }
 .kpi-comments { --kpi-color: #86d8b2; --kpi-halo: rgba(84, 170, 132, 0.13); }
 .kpi-saves { --kpi-color: #ff92b1; --kpi-halo: rgba(206, 93, 142, 0.12); }
 .kpi-followers { --kpi-color: #8bc5ff; --kpi-halo: rgba(91, 135, 205, 0.15); }
-.kpi-engagement { --kpi-color: #d7bcff; --kpi-halo: rgba(134, 95, 183, 0.17); }
 
 .stats-chart-card,
 .category-chart-card,
@@ -169,8 +194,8 @@
   border-radius: 2px;
 }
 
-.legend-reach { background: #a990e8; }
-.legend-impressions { background: #67acd9; }
+.legend-posts { background: #a990e8; }
+.legend-interactions { background: #67acd9; }
 
 .timeline-chart {
   min-height: 190px;
@@ -205,7 +230,7 @@
 
 .chart-bar {
   width: min(38%, 18px);
-  min-height: 3px;
+  min-height: 0;
   border-radius: 4px 4px 1px 1px;
   transition: height 320ms cubic-bezier(0.2, 0.75, 0.25, 1), filter 160ms ease;
 }
@@ -214,12 +239,18 @@
   filter: brightness(1.3);
 }
 
-.chart-bar-reach {
+.chart-bar-posts {
   background: linear-gradient(180deg, #c0aaff, #7963bd);
 }
 
-.chart-bar-impressions {
+.chart-bar-interactions {
   background: linear-gradient(180deg, #7ec5ee, #3e739e);
+}
+
+.stats-empty-chart {
+  grid-column: 1 / -1;
+  align-self: center;
+  justify-self: center;
 }
 
 .chart-bucket-label {
@@ -284,9 +315,10 @@
   text-align: right;
 }
 
-.category-news { background: linear-gradient(90deg, #ffad76, #df8265); }
+.category-noticia { background: linear-gradient(90deg, #ffad76, #df8265); }
 .category-art { background: linear-gradient(90deg, #bd9cff, #8367d0); }
-.category-project { background: linear-gradient(90deg, #75baff, #568fd2); }
+.category-proyecto { background: linear-gradient(90deg, #75baff, #568fd2); }
+.category-devlog { background: linear-gradient(90deg, #86d8b2, #4a9d77); }
 
 .top-posts-caption {
   color: var(--social-dim);
@@ -390,6 +422,9 @@
 }
 
 @media (max-width: 460px) {
+  .stats-community-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .stats-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;

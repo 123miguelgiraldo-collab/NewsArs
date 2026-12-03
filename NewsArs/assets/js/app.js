@@ -13,10 +13,13 @@ const authSwitches = {
 
 const privacyNote = document.querySelector(".privacy-note");
 if (privacyNote && window.newsArsSession.isApiMode()) {
-  privacyNote.textContent = "Modo PHP activo: tus datos se envían al servidor configurado.";
+  privacyNote.textContent = "Tus credenciales se validan de forma segura en NewsArs.";
 }
 
 function showAuthMode(mode) {
+  if (window.newsArsSession.isAuthenticated()) {
+    return;
+  }
   if (!Object.prototype.hasOwnProperty.call(authPanels, mode)) {
     return;
   }
@@ -41,6 +44,10 @@ function showAuthMode(mode) {
 
 document.querySelectorAll("[data-auth-mode]").forEach((control) => {
   control.addEventListener("click", () => {
+    if (window.newsArsSession.isAuthenticated()) {
+      window.location.assign("pages/feed.html");
+      return;
+    }
     const mode = control.dataset.authMode;
     showAuthMode(mode);
 
@@ -118,12 +125,23 @@ function validateForm(form) {
   return true;
 }
 
-function addFeedLink(status, message) {
-  status.replaceChildren(document.createTextNode(`${message} `));
-  const link = document.createElement("a");
-  link.href = "pages/feed.html";
-  link.textContent = "Abrir el muro";
-  status.append(link);
+function redirectToFeed(form, message) {
+  const status = form.querySelector(".form-status");
+  status.textContent = `${message} Abriendo el muro…`;
+  status.classList.remove("is-error");
+  const submitButton = form.querySelector("button[type='submit']");
+  submitButton.disabled = true;
+  submitButton.setAttribute("aria-busy", "true");
+  window.setTimeout(() => window.location.assign("pages/feed.html"), 100);
+}
+
+function showAuthError(form, error) {
+  const status = form.querySelector(".form-status");
+  status.textContent = error.message;
+  status.classList.add("is-error");
+  const submitButton = form.querySelector("button[type='submit']");
+  submitButton.disabled = false;
+  submitButton.removeAttribute("aria-busy");
 }
 
 document.querySelector("#login-form").addEventListener("submit", async (event) => {
@@ -135,6 +153,10 @@ document.querySelector("#login-form").addEventListener("submit", async (event) =
   }
 
   const email = form.elements.email.value.trim();
+  const submitButton = form.querySelector("button[type='submit']");
+  submitButton.disabled = true;
+  submitButton.setAttribute("aria-busy", "true");
+  form.querySelector(".form-status").textContent = "Validando tu acceso…";
   if (window.newsArsSession.isApiMode()) {
     try {
       const user = await window.newsArsSession.login({
@@ -145,11 +167,9 @@ document.querySelector("#login-form").addEventListener("submit", async (event) =
         email,
         resultado: "Sesión PHP iniciada",
       });
-      addFeedLink(form.querySelector(".form-status"), `Bienvenido, ${user.name}.`);
+      redirectToFeed(form, `Bienvenido, ${user.name}.`);
     } catch (error) {
-      const status = form.querySelector(".form-status");
-      status.textContent = error.message;
-      status.classList.add("is-error");
+      showAuthError(form, error);
     }
     return;
   }
@@ -160,10 +180,7 @@ document.querySelector("#login-form").addEventListener("submit", async (event) =
     resultado: "Validación simulada en el navegador",
   });
   window.newsArsSession.activate(mockData.currentUser);
-  addFeedLink(
-    form.querySelector(".form-status"),
-    "Sesión de prueba iniciada. No se enviaron ni guardaron tus credenciales.",
-  );
+  redirectToFeed(form, "Sesión de prueba iniciada.");
 });
 
 document.querySelector("#register-form").addEventListener("submit", async (event) => {
@@ -176,6 +193,10 @@ document.querySelector("#register-form").addEventListener("submit", async (event
 
   const name = form.elements.name.value.trim();
   const email = form.elements.email.value.trim();
+  const submitButton = form.querySelector("button[type='submit']");
+  submitButton.disabled = true;
+  submitButton.setAttribute("aria-busy", "true");
+  form.querySelector(".form-status").textContent = "Creando tu cuenta…";
   if (window.newsArsSession.isApiMode()) {
     try {
       const user = await window.newsArsSession.register({
@@ -189,11 +210,9 @@ document.querySelector("#register-form").addEventListener("submit", async (event
         handle: user.handle,
         resultado: "Cuenta registrada en MariaDB",
       });
-      addFeedLink(form.querySelector(".form-status"), `Cuenta creada. Bienvenido, ${user.name}.`);
+      redirectToFeed(form, `Cuenta creada. Bienvenido, ${user.name}.`);
     } catch (error) {
-      const status = form.querySelector(".form-status");
-      status.textContent = error.message;
-      status.classList.add("is-error");
+      showAuthError(form, error);
     }
     return;
   }
@@ -219,36 +238,68 @@ document.querySelector("#register-form").addEventListener("submit", async (event
     initials: name.split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase(),
     role: "Creador NewsArs",
   });
-  addFeedLink(
-    form.querySelector(".form-status"),
-    "Cuenta de prueba creada y sesión iniciada en esta pestaña.",
-  );
+  redirectToFeed(form, "Cuenta de prueba creada.");
 });
 
 function formatFeatureDate(value) {
-  const date = new Date(`${value}T12:00:00`);
-  return new Intl.DateTimeFormat("es", { day: "numeric", month: "short", year: "numeric" }).format(date);
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : new Intl.DateTimeFormat("es", { day: "numeric", month: "short", year: "numeric" }).format(date);
 }
 
-function renderFeaturedPosts() {
+function renderFeaturedPosts(posts, useApi) {
   const articles = [
     document.querySelector("#publicacion-1"),
     document.querySelector("#publicacion-2"),
     document.querySelector("#publicacion-3"),
   ];
+  const status = document.querySelector("#home-feed-status");
+  const apiCategories = {
+    noticia: { label: "NOTICIA", className: "category-blue" },
+    arte: { label: "ARTE", className: "category-purple" },
+    proyecto: { label: "PROYECTO", className: "category-orange" },
+    devlog: { label: "DEVLOG", className: "category-purple" },
+  };
 
-  mockData.featuredPosts.forEach((post, index) => {
+  articles.forEach((article) => {
+    article.hidden = true;
+  });
+  if (!posts.length) {
+    status.hidden = false;
+    status.textContent = useApi
+      ? "Todavía no hay publicaciones públicas en la comunidad."
+      : "No hay publicaciones para mostrar.";
+    return;
+  }
+
+  status.hidden = true;
+  posts.slice(0, articles.length).forEach((post, index) => {
     const article = articles[index];
-    if (!article) return;
+    if (!article) {
+      return;
+    }
+    article.hidden = false;
 
-    article.querySelector("h3").textContent = post.title;
-    article.querySelector(".post-content > p, .small-card-content > p").textContent = post.description;
+    const title = useApi ? post.titulo : post.title;
+    const description = useApi ? post.contenido : post.description;
+    const authorData = useApi ? post.autor : post.author;
+    const reactionCount = useApi ? Number(post.total_reacciones) || 0 : Number(post.reactions) || 0;
+    article.querySelector("h3").textContent = title;
+    article.querySelector(".post-content > p, .small-card-content > p").textContent = description;
     const category = article.querySelector(".category");
-    category.textContent = post.category;
-    category.className = `category ${index === 0 ? "category-purple" : index === 1 ? "category-orange" : "category-blue"}`;
+    if (useApi) {
+      const categoryData = apiCategories[post.categoria] || { label: "PUBLICACIÓN", className: "category-blue" };
+      category.textContent = categoryData.label;
+      category.className = `category ${categoryData.className}`;
+    } else {
+      category.textContent = post.category;
+      category.className = `category ${index === 0 ? "category-purple" : index === 1 ? "category-orange" : "category-blue"}`;
+    }
     const time = article.querySelector("time");
-    time.dateTime = post.date;
-    time.textContent = formatFeatureDate(post.date);
+    const date = useApi ? post.creado_en : post.date;
+    time.dateTime = date || "";
+    time.textContent = formatFeatureDate(date);
 
     const art = article.querySelector(".feature-art, .small-card-art");
     if (index === 0) {
@@ -256,33 +307,124 @@ function renderFeaturedPosts() {
     } else {
       art.className = `small-card-art ${index === 1 ? "small-art-orange" : "small-art-blue"}`;
     }
-    art.setAttribute("aria-label", `Ilustración de muestra: ${post.title}`);
+    const imageUrl = useApi ? post.imagen_url : "";
+    art.style.backgroundImage = imageUrl
+      ? `linear-gradient(0deg, rgba(10, 8, 15, 0.18), rgba(10, 8, 15, 0.02)), url("${window.newsArsSession.assetUrl(imageUrl)}")`
+      : "";
+    art.setAttribute("aria-label", imageUrl ? `Imagen de ${title}` : `Composición visual de ${title}`);
+    const pinLabel = article.querySelector(".art-label");
+    if (pinLabel) {
+      pinLabel.hidden = useApi ? !post.es_fijada : index !== 0;
+    }
 
     const author = article.querySelector(".author");
-    if (author) {
+    if (author && authorData) {
       const avatar = author.querySelector(".author-avatar");
-      avatar.textContent = post.author.initials;
-      author.replaceChildren(avatar, document.createTextNode(` ${post.author.name}`));
+      const authorName = useApi ? authorData.nombre_completo : authorData.name;
+      const avatarUrl = useApi ? authorData.avatar_url : "";
+      avatar.textContent = authorName
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0] || "")
+        .join("")
+        .toUpperCase();
+      if (avatarUrl) {
+        const image = document.createElement("img");
+        image.src = window.newsArsSession.assetUrl(avatarUrl);
+        image.alt = "";
+        avatar.replaceChildren(image);
+      }
+      author.replaceChildren(avatar, document.createTextNode(` ${authorName}`));
     }
 
     const reaction = article.querySelector(".reaction-button");
-    reaction.setAttribute("aria-pressed", "false");
-    reaction.setAttribute("aria-label", `Me gusta: ${post.title}`);
-    reaction.querySelector(".heart-icon").textContent = "♡";
-    reaction.querySelector(".reaction-count").textContent = String(post.reactions);
-    reaction.addEventListener("click", () => {
+    const liked = useApi ? Boolean(post.mi_reaccion) : Boolean(post.liked);
+    reaction.setAttribute("aria-pressed", String(liked));
+    reaction.setAttribute("aria-label", `Me gusta: ${title}`);
+    reaction.querySelector(".heart-icon").textContent = liked ? "♥" : "♡";
+    reaction.querySelector(".reaction-count").textContent = String(reactionCount);
+    reaction.onclick = async () => {
+      if (useApi) {
+        if (!window.newsArsSession.isAuthenticated()) {
+          window.newsArsSession.requireLogin("Inicia sesión para reaccionar a una publicación.");
+          return;
+        }
+        reaction.disabled = true;
+        try {
+          const result = await window.newsArsSession.apiRequest("interacciones.php", {
+            method: "POST",
+            csrf: true,
+            body: { accion: "reaccion", id_publicacion: Number(post.id), tipo: "like" },
+          });
+          post.mi_reaccion = result.datos.mi_reaccion;
+          post.total_reacciones = Number(result.datos.total_reacciones) || 0;
+          const isLiked = Boolean(post.mi_reaccion);
+          reaction.setAttribute("aria-pressed", String(isLiked));
+          reaction.querySelector(".heart-icon").textContent = isLiked ? "♥" : "♡";
+          reaction.querySelector(".reaction-count").textContent = String(post.total_reacciones);
+          reaction.disabled = false;
+        } catch (error) {
+          reaction.disabled = false;
+          window.showNewsArsToast(error.message);
+        }
+        return;
+      }
       const isLiked = reaction.getAttribute("aria-pressed") === "true";
-      post.reactions += isLiked ? -1 : 1;
       post.liked = !isLiked;
+      post.reactions += post.liked ? 1 : -1;
       reaction.setAttribute("aria-pressed", String(post.liked));
       reaction.querySelector(".heart-icon").textContent = post.liked ? "♥" : "♡";
       reaction.querySelector(".reaction-count").textContent = String(post.reactions);
-      // TODO [BACKEND/BD]: Guardar la reacción a la publicación.
-    });
+    };
   });
 }
 
-renderFeaturedPosts();
+async function loadFeaturedPosts() {
+  if (!window.newsArsSession.isApiMode()) {
+    renderFeaturedPosts(mockData.featuredPosts, false);
+    return;
+  }
+
+  try {
+    const result = await window.newsArsSession.apiRequest("publicaciones.php?limite=3", {});
+    renderFeaturedPosts(result.publicaciones || [], true);
+  } catch (error) {
+    const status = document.querySelector("#home-feed-status");
+    status.hidden = false;
+    status.textContent = `No se pudieron cargar las publicaciones: ${error.message}`;
+    console.error("[NewsArs API] No se pudieron cargar las publicaciones de portada.", error);
+  }
+}
+
+function renderHomeSession() {
+  const panel = document.querySelector("#active-session-panel");
+  if (!panel) {
+    return;
+  }
+
+  const user = window.newsArsSession.getUser();
+  const isAuthenticated = window.newsArsSession.isApiMode() && Boolean(user);
+  panel.hidden = !isAuthenticated;
+  document.querySelector(".auth-switch").hidden = isAuthenticated;
+  Object.values(authPanels).forEach((authPanel) => {
+    authPanel.hidden = isAuthenticated || authPanel.id !== "login-panel";
+  });
+  if (isAuthenticated) {
+    document.querySelector("#active-session-name").textContent = `${user.name} (@${user.handle})`;
+    document.querySelector(".auth-intro").textContent = "Ya puedes continuar en tu espacio NewsArs.";
+    document.querySelector("#auth-heading").textContent = "Qué bueno tenerte de vuelta.";
+  } else {
+    document.querySelector(".auth-intro").textContent = "Entra a tu cuenta o encuentra tu lugar en la comunidad.";
+    document.querySelector("#auth-heading").innerHTML =
+      'Qué bueno<br>tenerte <span>por aquí.</span>';
+  }
+}
+
+loadFeaturedPosts();
+if (window.newsArsSession.isApiMode()) {
+  window.newsArsSession.whenReady().then(renderHomeSession);
+  window.addEventListener("newsars:sessionchange", renderHomeSession);
+}
 
 const requestedAuthMode = new URLSearchParams(window.location.search).get("auth");
 if (requestedAuthMode === "login" || requestedAuthMode === "register") {

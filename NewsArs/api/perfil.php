@@ -29,10 +29,16 @@ if ($method === 'GET') {
         if ($username !== '' && strlen($username) > 50) {
             newsars_json_response(['ok' => false, 'error' => 'El nombre de usuario no es válido.'], 422);
         }
+        $connectionsValue = $_GET['conexiones'] ?? '';
+        if (!is_string($connectionsValue) || !in_array($connectionsValue, ['', 'followers', 'following'], true)) {
+            newsars_json_response(['ok' => false, 'error' => 'El tipo de conexiones no es válido.'], 422);
+        }
 
-        $sql = 'SELECT u.id_usuario, u.nombre_completo, u.username, u.rol_creativo, u.biografia, '
+        $sql = 'SELECT u.id_usuario, u.nombre_completo, u.username, u.correo, u.rol_creativo, u.biografia, '
             . 'u.estado_texto, u.ubicacion, u.sitio_web, u.avatar_url, u.banner_url, '
             . 'u.color_acento, u.perfil_privado, u.creado_en, '
+            . 'COALESCE((SELECT cu.mostrar_estado_linea FROM configuracion_usuario cu '
+            . 'WHERE cu.id_usuario = u.id_usuario), 1) AS mostrar_estado_linea, '
             . '(SELECT COUNT(*) FROM seguidores s WHERE s.id_seguido = u.id_usuario) AS seguidores, '
             . '(SELECT COUNT(*) FROM seguidores s WHERE s.id_seguidor = u.id_usuario) AS seguidos, '
             . '(SELECT COUNT(*) FROM publicaciones p WHERE p.id_usuario = u.id_usuario) AS publicaciones, '
@@ -116,6 +122,36 @@ if ($method === 'GET') {
             ];
         }
 
+        $connections = [];
+        if ($connectionsValue !== '') {
+            $connectionId = $connectionsValue === 'followers' ? 's.id_seguidor' : 's.id_seguido';
+            $relationship = $connectionsValue === 'followers'
+                ? 's.id_seguido = :profile_id'
+                : 's.id_seguidor = :profile_id';
+            $connectionQuery = $pdo->prepare(
+                'SELECT u.id_usuario, u.nombre_completo, u.username, u.rol_creativo, u.avatar_url, u.color_acento, '
+                . '(SELECT COUNT(*) FROM seguidores viewer_follow WHERE viewer_follow.id_seguidor = :viewer_id '
+                . 'AND viewer_follow.id_seguido = u.id_usuario) AS seguido_por_viewer '
+                . 'FROM seguidores s JOIN usuarios u ON u.id_usuario = ' . $connectionId . ' '
+                . 'WHERE ' . $relationship . ' ORDER BY s.creado_en DESC, u.id_usuario DESC'
+            );
+            $connectionQuery->execute([
+                'profile_id' => (int) $profile['id_usuario'],
+                'viewer_id' => $viewer === null ? 0 : (int) $viewer['id'],
+            ]);
+            foreach ($connectionQuery->fetchAll() as $connection) {
+                $connections[] = [
+                    'id' => (int) $connection['id_usuario'],
+                    'nombre_completo' => (string) $connection['nombre_completo'],
+                    'username' => (string) $connection['username'],
+                    'rol_creativo' => (string) ($connection['rol_creativo'] ?? 'Creador'),
+                    'avatar_url' => (string) ($connection['avatar_url'] ?? ''),
+                    'color_acento' => (string) ($connection['color_acento'] ?? 'morado'),
+                    'seguido_por_viewer' => (bool) $connection['seguido_por_viewer'],
+                ];
+            }
+        }
+
         $profileData = [
             'id' => (int) $profile['id_usuario'],
             'nombre_completo' => (string) $profile['nombre_completo'],
@@ -129,6 +165,7 @@ if ($method === 'GET') {
             'banner_url' => (string) ($profile['banner_url'] ?? ''),
             'color_acento' => (string) ($profile['color_acento'] ?? 'morado'),
             'perfil_privado' => (bool) $profile['perfil_privado'],
+            'mostrar_estado_linea' => (bool) $profile['mostrar_estado_linea'],
             'creado_en' => (string) $profile['creado_en'],
             'seguidores' => (int) $profile['seguidores'],
             'seguidos' => (int) $profile['seguidos'],
@@ -136,12 +173,16 @@ if ($method === 'GET') {
             'seguido_por_viewer' => (bool) $profile['seguido_por_viewer'],
             'es_propietario' => $isOwner,
         ];
+        if ($isOwner) {
+            $profileData['correo'] = (string) $profile['correo'];
+        }
         newsars_json_response([
             'ok' => true,
             'mensaje' => 'Perfil obtenido.',
-            'datos' => ['perfil' => $profileData, 'publicaciones' => $posts],
+            'datos' => ['perfil' => $profileData, 'publicaciones' => $posts, 'conexiones' => $connections],
             'perfil' => $profileData,
             'publicaciones' => $posts,
+            'conexiones' => $connections,
         ]);
     } catch (Throwable $error) {
         newsars_finish_with_server_error($error);

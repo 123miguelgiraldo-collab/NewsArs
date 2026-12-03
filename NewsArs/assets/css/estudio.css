@@ -38,6 +38,7 @@
 
 .studio-project-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
@@ -46,6 +47,30 @@
   border: 1px solid var(--social-line);
   border-radius: 12px;
   background: linear-gradient(110deg, rgba(33, 30, 45, 0.96), rgba(24, 24, 35, 0.96));
+}
+
+.studio-project-persistence {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-basis: 100%;
+  padding-top: 9px;
+  border-top: 1px solid var(--social-line);
+}
+
+.studio-project-persistence[hidden] {
+  display: none;
+}
+
+.studio-project-persistence > label {
+  color: var(--social-dim);
+  font-size: 9px;
+}
+
+.studio-project-persistence > select {
+  min-width: 180px;
+  flex: 1;
 }
 
 .project-name-control {

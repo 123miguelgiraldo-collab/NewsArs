@@ -31,14 +31,17 @@ function newsars_require_method(string $method): void
     }
 }
 
-function newsars_read_json(): array
+function newsars_read_json(int $maxBytes = 262144): array
 {
     $length = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
-    if ($length > 16384) {
+    if ($length > $maxBytes) {
         newsars_json_response(['ok' => false, 'error' => 'La solicitud es demasiado grande.'], 413);
     }
 
     $raw = file_get_contents('php://input');
+    if ($raw === false || strlen($raw) > $maxBytes) {
+        newsars_json_response(['ok' => false, 'error' => 'La solicitud es demasiado grande.'], 413);
+    }
     $data = json_decode($raw === false ? '' : $raw);
     if (!is_object($data)) {
         newsars_json_response(['ok' => false, 'error' => 'El cuerpo debe ser un objeto JSON válido.'], 400);

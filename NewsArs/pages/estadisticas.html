@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#111019">
-    <meta name="description" content="Estadísticas de ejemplo para entender el rendimiento de tus publicaciones en NewsArs.">
+    <meta name="description" content="Consulta las publicaciones y las interacciones reales de tu cuenta NewsArs.">
     <title>Estadísticas — NewsArs</title>
     <link rel="stylesheet" href="../assets/css/styles.css">
     <link rel="stylesheet" href="../assets/css/social.css">
@@ -40,15 +40,15 @@
           <h1>Estadísticas<span>.</span></h1>
           <p class="page-intro">Una lectura clara del alcance y la conversación que generan tus publicaciones.</p>
         </div>
-        <span class="stats-demo-badge"><span aria-hidden="true">◷</span> Datos de prueba · últimos 45 días</span>
+        <span class="stats-demo-badge" id="stats-source">Métricas de tu cuenta</span>
       </div>
 
       <section class="stats-filters social-card" aria-label="Filtros de estadísticas">
         <div class="filter-control">
           <span class="stats-filter-label">Periodo</span>
           <div class="filter-row" role="group" aria-label="Filtrar por periodo">
-            <button class="filter-chip" type="button" data-stats-range="7" aria-pressed="false">7 días</button>
-            <button class="filter-chip is-active" type="button" data-stats-range="30" aria-pressed="true">30 días</button>
+            <button class="filter-chip" type="button" data-stats-range="7d" aria-pressed="false">7 días</button>
+            <button class="filter-chip is-active" type="button" data-stats-range="30d" aria-pressed="true">30 días</button>
             <button class="filter-chip" type="button" data-stats-range="all" aria-pressed="false">Todo</button>
           </div>
         </div>
@@ -56,30 +56,36 @@
           <span class="stats-filter-label">Categoría</span>
           <div class="filter-row" role="group" aria-label="Filtrar por categoría">
             <button class="filter-chip is-active" type="button" data-stats-category="all" aria-pressed="true">Todas</button>
-            <button class="filter-chip" type="button" data-stats-category="news" aria-pressed="false">Noticias</button>
-            <button class="filter-chip" type="button" data-stats-category="art" aria-pressed="false">Arte</button>
-            <button class="filter-chip" type="button" data-stats-category="project" aria-pressed="false">Proyectos</button>
+            <button class="filter-chip" type="button" data-stats-category="noticia" aria-pressed="false">Noticias</button>
+            <button class="filter-chip" type="button" data-stats-category="arte" aria-pressed="false">Arte</button>
+            <button class="filter-chip" type="button" data-stats-category="proyecto" aria-pressed="false">Proyectos</button>
+            <button class="filter-chip" type="button" data-stats-category="devlog" aria-pressed="false">DevLogs</button>
           </div>
         </div>
       </section>
 
-      <section class="stats-kpi-grid" aria-label="Indicadores clave" aria-live="polite">
-        <article class="stats-kpi-card kpi-reach"><span>Alcance total</span><strong id="kpi-reach">0</strong><small>Personas únicas estimadas</small><span class="kpi-icon" aria-hidden="true">◎</span></article>
-        <article class="stats-kpi-card kpi-impressions"><span>Impresiones</span><strong id="kpi-impressions">0</strong><small>Veces que se mostró tu contenido</small><span class="kpi-icon" aria-hidden="true">◉</span></article>
-        <article class="stats-kpi-card kpi-reactions"><span>Reacciones</span><strong id="kpi-reactions">0</strong><small>Respuestas a tus publicaciones</small><span class="kpi-icon" aria-hidden="true">♡</span></article>
-        <article class="stats-kpi-card kpi-comments"><span>Comentarios</span><strong id="kpi-comments">0</strong><small>Conversaciones iniciadas</small><span class="kpi-icon" aria-hidden="true">↳</span></article>
-        <article class="stats-kpi-card kpi-saves"><span>Guardados</span><strong id="kpi-saves">0</strong><small>Ideas que la comunidad conserva</small><span class="kpi-icon" aria-hidden="true">▣</span></article>
-        <article class="stats-kpi-card kpi-followers"><span>Nuevos seguidores</span><strong id="kpi-followers">0</strong><small>Personas que se sumaron</small><span class="kpi-icon" aria-hidden="true">＋</span></article>
-        <article class="stats-kpi-card kpi-engagement"><span>Tasa de interacción</span><strong id="kpi-engagement">0%</strong><small>(Reacciones + comentarios + guardados) / impresiones</small><span class="kpi-icon" aria-hidden="true">↗</span></article>
+      <section class="stats-kpi-grid" aria-label="Indicadores de tu cuenta" aria-live="polite" aria-busy="true">
+        <article class="stats-kpi-card kpi-posts"><span>Publicaciones</span><strong id="kpi-posts">0</strong><small>Publicadas en el periodo</small><span class="kpi-icon" aria-hidden="true">▤</span></article>
+        <article class="stats-kpi-card kpi-reactions"><span>Reacciones</span><strong id="kpi-reactions">0</strong><small>En tus publicaciones</small><span class="kpi-icon" aria-hidden="true">♡</span></article>
+        <article class="stats-kpi-card kpi-comments"><span>Comentarios</span><strong id="kpi-comments">0</strong><small>En tus publicaciones</small><span class="kpi-icon" aria-hidden="true">↳</span></article>
+        <article class="stats-kpi-card kpi-saves"><span>Guardados</span><strong id="kpi-saves">0</strong><small>Veces que guardaron tus ideas</small><span class="kpi-icon" aria-hidden="true">▣</span></article>
+        <article class="stats-kpi-card kpi-followers"><span>Nuevos seguidores</span><strong id="kpi-followers">0</strong><small>En el periodo seleccionado</small><span class="kpi-icon" aria-hidden="true">＋</span></article>
+      </section>
+
+      <section class="social-card stats-community-card" aria-labelledby="community-metrics-title">
+        <div class="stats-section-heading">
+          <div><p class="tool-eyebrow">ACTIVIDAD PÚBLICA</p><h2 id="community-metrics-title">Comunidad</h2></div>
+          <span class="top-posts-caption">Datos del mismo periodo y filtro</span>
+        </div>
+        <div class="stats-community-grid" id="community-metrics" aria-live="polite"></div>
       </section>
 
       <section class="social-card stats-chart-card" aria-labelledby="timeline-title">
         <div class="stats-section-heading">
-          <div><p class="tool-eyebrow">TENDENCIA DE CONTENIDO</p><h2 id="timeline-title">Alcance e impresiones</h2><p id="timeline-subtitle">Actividad diaria de los últimos 30 días</p></div>
-          <div class="chart-legend"><span><i class="legend-reach"></i> Alcance</span><span><i class="legend-impressions"></i> Impresiones</span></div>
+          <div><p class="tool-eyebrow">ACTIVIDAD REGISTRADA</p><h2 id="timeline-title">Publicaciones e interacciones</h2><p id="timeline-subtitle">Consulta los eventos guardados en NewsArs.</p></div>
+          <div class="chart-legend"><span><i class="legend-posts"></i> Publicaciones</span><span><i class="legend-interactions"></i> Interacciones</span></div>
         </div>
-        <div class="timeline-chart" id="timeline-chart" role="img" aria-label="Gráfico de barras con alcance e impresiones por día"></div>
-        <p class="chart-note">Cifras simuladas para explorar tendencias; no representan analítica real de una cuenta.</p>
+        <div class="timeline-chart" id="timeline-chart" role="img" aria-label="Actividad diaria real de publicaciones e interacciones" aria-live="polite"></div>
       </section>
 
       <div class="stats-lower-grid">
@@ -97,7 +103,7 @@
           <div class="top-post-list" id="top-post-list" aria-live="polite"></div>
         </section>
       </div>
-      <p class="local-demo-note stats-footnote">Métricas generadas desde mocks en JavaScript. No hay seguimiento de usuarios ni conexión a un servicio analítico.</p>
+      <p class="local-demo-note stats-footnote" id="stats-status" role="status" aria-live="polite">Cargando métricas desde NewsArs…</p>
     </main>
 
     <footer class="site-footer social-footer">

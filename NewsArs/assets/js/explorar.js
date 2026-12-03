@@ -5,7 +5,8 @@
   const apiMode = window.newsArsSession.isApiMode();
   const queryInput = document.querySelector("#explore-query");
   const results = document.querySelector("#explore-results");
-  let explorePosts = mockData.feedPosts;
+  let explorePosts = apiMode ? [] : mockData.feedPosts;
+  let apiDataLoaded = !apiMode;
   let activeCategory = "all";
 
   function make(tag, className, text) {
@@ -26,7 +27,13 @@
       type: { noticia: "news", arte: "art", proyecto: "project", devlog: "devlog" }[post.categoria] || "news",
       title: post.titulo,
       description: post.contenido,
-      author: { name, handle: post.autor?.username || "creador" },
+      author: {
+        id: Number(post.autor?.id) || Number(post.id_usuario),
+        name,
+        handle: post.autor?.username || "creador",
+        role: post.autor?.rol_creativo || "Creador NewsArs",
+        followed: Boolean(post.autor?.seguido_por_viewer),
+      },
       tags: (post.etiquetas || []).map((tag) => `#${tag}`),
       art: "planet",
       reactions: Number(post.total_reacciones) || 0,
@@ -36,6 +43,7 @@
   async function loadApiExplore() {
     const result = await window.newsArsSession.apiRequest("publicaciones.php", {});
     explorePosts = (result.publicaciones || []).map(mapApiPost);
+    apiDataLoaded = true;
     renderTags();
     renderCreators();
     const featured = explorePosts[0];
@@ -72,6 +80,9 @@
       });
       container.append(button);
     });
+    if (!trends.length) {
+      container.append(make("p", "no-results", "Aún no hay etiquetas registradas."));
+    }
   }
 
   function renderResults() {
@@ -80,6 +91,11 @@
       .filter((post) => categoryMatches(post) && queryMatches(post, query))
       .sort((first, second) => second.reactions - first.reactions);
     results.replaceChildren();
+
+    if (apiMode && !apiDataLoaded) {
+      results.append(make("p", "no-results", "Cargando publicaciones…"));
+      return;
+    }
 
     if (!posts.length) {
       results.append(make("p", "no-results", "No encontramos coincidencias. Prueba otra palabra o categoría."));
@@ -106,10 +122,11 @@
       ? Array.from(new Map(explorePosts.map((post) => [post.author.handle, {
         name: post.author.name,
         handle: post.author.handle,
-        role: "Creador NewsArs",
+        role: post.author.role,
         initials: post.author.name.split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase(),
         color: "#a68aff",
-        followed: false,
+        followed: post.author.followed,
+        id: post.author.id,
       }])).values())
       : mockData.creators;
     creators.forEach((creator) => {
@@ -121,9 +138,26 @@
       const button = make("button", "creator-follow", creator.followed ? "Siguiendo" : "Seguir");
       button.type = "button";
       button.setAttribute("aria-pressed", String(creator.followed));
-      button.addEventListener("click", () => {
+      button.addEventListener("click", async () => {
         if (apiMode) {
-          window.showNewsArsToast("Seguir creadores estará disponible cuando se integre el endpoint de seguidores.");
+          button.disabled = true;
+          try {
+            const result = await window.newsArsSession.apiRequest("interacciones.php", {
+              method: "POST",
+              csrf: true,
+              body: { accion: "seguir", id_usuario: creator.id, seguir: !creator.followed },
+            });
+            explorePosts.forEach((post) => {
+              if (post.author.id === creator.id) {
+                post.author.followed = Boolean(result.datos.siguiendo);
+              }
+            });
+            renderCreators();
+            window.showNewsArsToast(result.mensaje);
+          } catch (error) {
+            button.disabled = false;
+            window.showNewsArsToast(error.message);
+          }
           return;
         }
         creator.followed = !creator.followed;
@@ -133,6 +167,9 @@
       row.append(avatar, copy, button);
       container.append(row);
     });
+    if (!creators.length) {
+      container.append(make("p", "no-results", "Aún no hay creadores con publicaciones públicas."));
+    }
   }
 
   document.querySelectorAll("[data-explore-category]").forEach((button) => {
@@ -158,6 +195,7 @@
   renderResults();
   if (apiMode) {
     loadApiExplore().catch((error) => {
+      apiDataLoaded = true;
       results.replaceChildren(make("p", "no-results", `No se pudo cargar Explorar: ${error.message}`));
       console.error("[NewsArs API] No se pudo cargar Explorar.", error);
     });

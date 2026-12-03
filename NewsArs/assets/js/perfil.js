@@ -255,6 +255,7 @@ function mapApiProfile(data, posts) {
     isFollowing: Boolean(data.seguido_por_viewer),
     isOwner: Boolean(data.es_propietario),
     isPrivate: Boolean(data.perfil_privado),
+    showOnlineStatus: data.mostrar_estado_linea !== false,
     metrics: {
       followers: Number(data.seguidores) || 0,
       following: Number(data.seguidos) || 0,
@@ -306,7 +307,7 @@ async function loadApiProfile() {
   document.querySelector("#new-post-form .local-only-note").textContent =
     "La publicación y la imagen se guardan en NewsArs.";
   document.querySelector("#connections-dialog .local-only-note").textContent =
-    "Las listas detalladas de conexiones todavía no están disponibles en modo API.";
+    "Las conexiones se consultan desde las relaciones registradas en NewsArs.";
   if (!profile.isOwner) {
     document.querySelector("#message-button").dataset.userId = String(profile.id);
   }
@@ -403,6 +404,7 @@ function renderProfileHeader(profile) {
   setAvatarContents(document.querySelector("#profile-avatar"), profile);
 
   const status = document.querySelector("#avatar-status");
+  status.hidden = apiMode && profile.showOnlineStatus === false;
   status.classList.remove("status-creating", "status-online", "status-exploring");
   status.classList.add(`status-${profile.status}`);
   status.querySelector(".status-label").textContent = statusLabels[profile.status] || statusLabels.creating;
@@ -1084,9 +1086,30 @@ document.querySelector("#view-mode-toggle").addEventListener("click", () => {
   showToast(isOwnProfile() ? "Ahora estás viendo tu perfil." : "Vista de perfil visitante activada.");
 });
 
-document.querySelector("#follow-button").addEventListener("click", () => {
+document.querySelector("#follow-button").addEventListener("click", async () => {
   if (apiMode) {
-    showToast("Seguir creadores estará disponible cuando se integre el endpoint de seguidores.");
+    const profile = currentProfile();
+    const button = document.querySelector("#follow-button");
+    button.disabled = true;
+    try {
+      const result = await window.newsArsSession.apiRequest("interacciones.php", {
+        method: "POST",
+        csrf: true,
+        body: {
+          accion: "seguir",
+          id_usuario: profile.id,
+          seguir: !profile.isFollowing,
+        },
+      });
+      profile.isFollowing = Boolean(result.datos.siguiendo);
+      profile.metrics.followers = Number(result.datos.seguidores) || 0;
+      renderProfileHeader(profile);
+      showToast(result.mensaje);
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      button.disabled = false;
+    }
     return;
   }
   const profile = currentProfile();
@@ -1126,17 +1149,79 @@ function openArtwork(work) {
   }
 }
 
-function renderConnections() {
+async function renderConnections() {
   const list = document.querySelector("#connection-list");
   const title = document.querySelector("#connections-title");
-  const users = mockUserData.connections[activeConnectionsTab];
   list.replaceChildren();
   title.textContent = activeConnectionsTab === "followers" ? "Seguidores" : "Siguiendo";
   if (apiMode) {
-    list.append(createElement("li", "empty-state", "La lista detallada de conexiones todavía no está disponible en modo API."));
+    list.append(createElement("li", "empty-state", "Cargando conexiones…"));
+    try {
+      const result = await window.newsArsSession.apiRequest(
+        `perfil.php?id=${encodeURIComponent(apiProfileId)}&conexiones=${activeConnectionsTab}`,
+        {},
+      );
+      const users = result.conexiones || [];
+      list.replaceChildren();
+      users.forEach((person) => {
+        const item = createElement("li", "connection-item");
+        const avatar = createElement("span", "connection-avatar");
+        avatar.style.setProperty(
+          "--connection-color",
+          { morado: "#a68aff", azul: "#79b9ff", naranja: "#ffad76" }[person.color_acento] || "#a68aff",
+        );
+        if (person.avatar_url) {
+          const image = createElement("img");
+          image.src = window.newsArsSession.assetUrl(person.avatar_url);
+          image.alt = "";
+          avatar.append(image);
+        } else {
+          avatar.textContent = initialsFromName(person.nombre_completo);
+        }
+        avatar.setAttribute("aria-hidden", "true");
+        const info = createElement("span", "connection-copy");
+        info.append(createElement("strong", "", person.nombre_completo));
+        info.append(createElement("span", "", `@${person.username} · ${person.rol_creativo}`));
+        const following = Boolean(person.seguido_por_viewer);
+        const button = createElement(
+          "button",
+          `connection-follow${following ? " is-following" : ""}`,
+          following ? "Siguiendo" : "Seguir",
+        );
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(following));
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            const followResult = await window.newsArsSession.apiRequest("interacciones.php", {
+              method: "POST",
+              csrf: true,
+              body: { accion: "seguir", id_usuario: person.id, seguir: !following },
+            });
+            if (isOwnProfile()) {
+              currentProfile().metrics.following = Number(followResult.datos.seguidos) || 0;
+              refreshStats(currentProfile());
+            }
+            showToast(followResult.mensaje);
+            await renderConnections();
+          } catch (error) {
+            button.disabled = false;
+            showToast(error.message);
+          }
+        });
+        item.append(avatar, info, button);
+        list.append(item);
+      });
+      if (!users.length) {
+        list.append(createElement("li", "empty-state", "No hay conexiones registradas."));
+      }
+    } catch (error) {
+      list.replaceChildren(createElement("li", "empty-state", `No se pudieron cargar las conexiones: ${error.message}`));
+    }
     return;
   }
 
+  const users = mockUserData.connections[activeConnectionsTab];
   users.forEach((person) => {
     const item = createElement("li", "connection-item");
     const avatar = createElement("span", "connection-avatar", person.initials);

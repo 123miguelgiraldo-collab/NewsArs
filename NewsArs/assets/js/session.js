@@ -33,6 +33,7 @@
     ".feed-action",
     ".inline-comment-form button",
     ".creator-follow",
+    ".connection-follow",
     "[data-open-dialog]",
     ".profile-avatar",
     "#follow-button",
@@ -266,6 +267,9 @@
   }
 
   function record(type, details) {
+    if (requestedApiMode) {
+      return;
+    }
     const entry = {
       type,
       time: new Intl.DateTimeFormat("es", {
@@ -478,6 +482,18 @@
 
     const headerCta = header.querySelector(".header-cta");
     if (headerCta) {
+      if (requestedApiMode && document.body.dataset.page === "home") {
+        const label = headerCta.querySelector("span");
+        if (state.authenticated) {
+          headerCta.href = "pages/feed.html";
+          headerCta.removeAttribute("data-auth-mode");
+          if (label) label.textContent = "Ir al muro";
+        } else {
+          headerCta.href = "#acceso";
+          headerCta.dataset.authMode = "login";
+          if (label) label.textContent = "Iniciar sesión";
+        }
+      }
       header.insertBefore(tools, headerCta);
     } else {
       header.append(tools);
@@ -489,7 +505,10 @@
     const main = document.querySelector("#main-content");
     const gateId = "session-access-required";
     let gate = document.getElementById(gateId);
-    const publicApiProfile = requestedApiMode && pageName === "profile";
+    const profileQuery = new URLSearchParams(window.location.search);
+    const publicApiProfile = requestedApiMode
+      && pageName === "profile"
+      && (profileQuery.has("id") || profileQuery.has("username"));
     const requiresAuthentication = PRIVATE_PAGES.has(pageName) && !state.authenticated && !publicApiProfile;
 
     if (main) {
@@ -505,7 +524,7 @@
       const title = document.createElement("h1");
       title.textContent = "Inicia sesión para continuar.";
       const description = document.createElement("p");
-      description.textContent = "Como invitado puedes leer el muro y explorar. Mensajes, notificaciones, perfil y configuración requieren una sesión de prueba.";
+      description.textContent = "Como visitante puedes leer el muro y explorar. Mensajes, notificaciones, perfil y configuración requieren iniciar sesión.";
       const actions = document.createElement("div");
       actions.className = "session-gate-actions";
       const login = document.createElement("a");
@@ -532,6 +551,9 @@
     renderNavigation();
     renderPageAccess();
     renderInspector();
+    window.dispatchEvent(new CustomEvent("newsars:sessionchange", {
+      detail: { authenticated: state.authenticated, user: state.user ? { ...state.user } : null },
+    }));
   }
 
   async function apiRequest(endpoint, options) {
@@ -626,6 +648,7 @@
       details: { ...entry.details },
     })),
     logout,
+    whenReady: () => serverSessionReady,
     login,
     register,
     record,

@@ -37,6 +37,59 @@
   };
   window.refreshNewsArsNotificationBadges();
 
+  if (window.newsArsSession.isApiMode()) {
+    let preferenceRequest = null;
+    let appliedPreferenceUserId = null;
+    const applySavedPreferences = async () => {
+      await window.newsArsSession.whenReady();
+      const user = window.newsArsSession.getUser();
+      if (!user) {
+        document.body.classList.remove("force-reduced-motion");
+        appliedPreferenceUserId = null;
+        return;
+      }
+      if (appliedPreferenceUserId === user.id) {
+        return;
+      }
+      if (preferenceRequest) {
+        try {
+          await preferenceRequest;
+        } catch (error) {
+          return;
+        }
+        if (window.newsArsSession.getUser()?.id !== user.id) {
+          return applySavedPreferences();
+        }
+        return;
+      }
+      preferenceRequest = window.newsArsSession.apiRequest("configuracion.php", {});
+      try {
+        const result = await preferenceRequest;
+        if (window.newsArsSession.getUser()?.id !== user.id) {
+          return;
+        }
+        const config = result.configuracion || result.datos?.configuracion;
+        if (!config) {
+          throw new Error("La respuesta de preferencias no tiene el formato esperado.");
+        }
+        document.body.classList.toggle("force-reduced-motion", Boolean(config.reducir_animaciones));
+        appliedPreferenceUserId = user.id;
+      } catch (error) {
+        console.error("[NewsArs API] No se pudieron aplicar las preferencias guardadas.", error);
+      } finally {
+        preferenceRequest = null;
+      }
+    };
+    window.newsArsSession.whenReady().then(applySavedPreferences).catch((error) => {
+      console.error("[NewsArs API] No se pudieron cargar las preferencias de la cuenta.", error);
+    });
+    window.addEventListener("newsars:sessionchange", () => {
+      applySavedPreferences().catch((error) => {
+        console.error("[NewsArs API] No se pudieron aplicar las preferencias.", error);
+      });
+    });
+  }
+
   let toastTimer;
   window.showNewsArsToast = function (message) {
     let toast = document.querySelector("#app-toast");

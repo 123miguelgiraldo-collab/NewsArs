@@ -1,166 +1,130 @@
 "use strict";
 
 (function () {
-  const analytics = window.mockData.analytics;
+  const apiMode = window.newsArsSession.isApiMode();
   const chart = document.querySelector("#timeline-chart");
   const categoryList = document.querySelector("#category-performance-list");
   const postList = document.querySelector("#top-post-list");
+  const metricsGrid = document.querySelector("#community-metrics");
+  const metricKeys = ["publicaciones", "reacciones", "comentarios", "guardados", "seguidores"];
   const categoryLabels = {
-    news: "Noticias",
-    art: "Arte / Ilustración",
-    project: "Proyectos / DevLogs",
+    noticia: "Noticias",
+    arte: "Arte / Ilustración",
+    proyecto: "Proyectos",
+    devlog: "DevLogs",
   };
-  const metricKeys = ["reach", "impressions", "reactions", "comments", "saves", "followers"];
-  let activeRange = "30";
+  let activeRange = "30d";
   let activeCategory = "all";
+  let latestRequest = 0;
 
   function make(tag, className, text) {
     const element = document.createElement(tag);
-    if (className) {
-      element.className = className;
-    }
-    if (text !== undefined) {
-      element.textContent = text;
-    }
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
     return element;
   }
 
   function formatNumber(value) {
-    return new Intl.NumberFormat("es").format(value);
-  }
-
-  function filteredDays() {
-    if (activeRange === "all") {
-      return analytics.daily;
-    }
-    return analytics.daily.slice(-Number(activeRange));
-  }
-
-  function valuesForDay(day, category) {
-    if (category !== "all") {
-      return day.categories[category];
-    }
-    return Object.values(day.categories).reduce((total, values) => {
-      metricKeys.forEach((key) => {
-        total[key] += values[key];
-      });
-      return total;
-    }, Object.fromEntries(metricKeys.map((key) => [key, 0])));
-  }
-
-  function aggregate(days, category) {
-    return days.reduce((total, day) => {
-      const values = valuesForDay(day, category);
-      metricKeys.forEach((key) => {
-        total[key] += values[key];
-      });
-      return total;
-    }, Object.fromEntries(metricKeys.map((key) => [key, 0])));
-  }
-
-  function filteredPosts(days) {
-    const firstDate = days[0]?.date || "";
-    return analytics.posts.filter((post) => (
-      (activeCategory === "all" || post.category === activeCategory) &&
-      post.date >= firstDate
-    ));
-  }
-
-  function renderKpis(totals) {
-    document.querySelector("#kpi-reach").textContent = formatNumber(totals.reach);
-    document.querySelector("#kpi-impressions").textContent = formatNumber(totals.impressions);
-    document.querySelector("#kpi-reactions").textContent = formatNumber(totals.reactions);
-    document.querySelector("#kpi-comments").textContent = formatNumber(totals.comments);
-    document.querySelector("#kpi-saves").textContent = formatNumber(totals.saves);
-    document.querySelector("#kpi-followers").textContent = formatNumber(totals.followers);
-    const engagement = totals.impressions
-      ? ((totals.reactions + totals.comments + totals.saves) / totals.impressions) * 100
-      : 0;
-    document.querySelector("#kpi-engagement").textContent = `${engagement.toFixed(1)}%`;
+    return new Intl.NumberFormat("es").format(Number(value) || 0);
   }
 
   function formatShortDate(value) {
     const date = new Date(`${value}T12:00:00`);
-    return new Intl.DateTimeFormat("es", { day: "numeric", month: "short" }).format(date);
+    return Number.isNaN(date.getTime())
+      ? value
+      : new Intl.DateTimeFormat("es", { day: "numeric", month: "short" }).format(date);
   }
 
-  function createBuckets(days) {
-    const bucketSize = Math.max(1, Math.ceil(days.length / 10));
+  function interactions(row) {
+    return Number(row.reacciones || 0) + Number(row.comentarios || 0) + Number(row.guardados || 0);
+  }
+
+  function renderPersonalMetrics(metrics) {
+    document.querySelector("#kpi-posts").textContent = formatNumber(metrics.publicaciones);
+    document.querySelector("#kpi-reactions").textContent = formatNumber(metrics.reacciones);
+    document.querySelector("#kpi-comments").textContent = formatNumber(metrics.comentarios);
+    document.querySelector("#kpi-saves").textContent = formatNumber(metrics.guardados);
+    document.querySelector("#kpi-followers").textContent = formatNumber(metrics.seguidores);
+  }
+
+  function renderCommunityMetrics(metrics) {
+    metricsGrid.replaceChildren();
+    metricKeys.forEach((key) => {
+      const item = make("div", "stats-community-metric");
+      item.append(
+        make("strong", "", formatNumber(metrics[key])),
+        make("span", "", {
+          publicaciones: "Publicaciones",
+          reacciones: "Reacciones",
+          comentarios: "Comentarios",
+          guardados: "Guardados",
+          seguidores: "Nuevos seguidores",
+        }[key]),
+      );
+      metricsGrid.append(item);
+    });
+  }
+
+  function renderTimeline(activity) {
+    chart.replaceChildren();
+    if (!activity.length) {
+      chart.append(make("p", "no-results stats-empty-chart", "Sin actividad registrada en este periodo."));
+      chart.style.setProperty("--bucket-count", "1");
+      return;
+    }
+
+    const bucketSize = Math.max(1, Math.ceil(activity.length / 10));
     const buckets = [];
-    for (let index = 0; index < days.length; index += bucketSize) {
-      const group = days.slice(index, index + bucketSize);
+    for (let index = 0; index < activity.length; index += bucketSize) {
+      const days = activity.slice(index, index + bucketSize);
       buckets.push({
-        label: formatShortDate(group[0].date),
-        ...aggregate(group, activeCategory),
+        label: formatShortDate(days[0].fecha),
+        publicaciones: days.reduce((total, day) => total + Number(day.publicaciones || 0), 0),
+        interacciones: days.reduce((total, day) => total + interactions(day), 0),
       });
     }
-    return buckets;
-  }
 
-  function renderTimeline(days) {
-    const buckets = createBuckets(days);
-    const maximum = Math.max(1, ...buckets.map((bucket) => Math.max(bucket.reach, bucket.impressions)));
-    chart.replaceChildren();
-    chart.style.setProperty("--bucket-count", String(Math.max(1, buckets.length)));
-    const metricName = activeCategory === "all" ? "todas las categorías" : categoryLabels[activeCategory];
-    chart.setAttribute("aria-label", `Alcance e impresiones de ${metricName} por periodo`);
-
+    const maximum = Math.max(0, ...buckets.map((bucket) => Math.max(bucket.publicaciones, bucket.interacciones)));
+    chart.style.setProperty("--bucket-count", String(buckets.length));
     buckets.forEach((bucket) => {
       const group = make("div", "chart-bucket");
       const bars = make("div", "chart-bars");
-      const reach = make("span", "chart-bar chart-bar-reach");
-      const impressions = make("span", "chart-bar chart-bar-impressions");
-      reach.style.height = `${Math.max(3, (bucket.reach / maximum) * 100)}%`;
-      impressions.style.height = `${Math.max(3, (bucket.impressions / maximum) * 100)}%`;
-      reach.title = `Alcance: ${formatNumber(bucket.reach)}`;
-      impressions.title = `Impresiones: ${formatNumber(bucket.impressions)}`;
-      bars.append(reach, impressions);
+      const posts = make("span", "chart-bar chart-bar-posts");
+      const actions = make("span", "chart-bar chart-bar-interactions");
+      posts.style.height = maximum ? `${(bucket.publicaciones / maximum) * 100}%` : "0";
+      actions.style.height = maximum ? `${(bucket.interacciones / maximum) * 100}%` : "0";
+      posts.title = `Publicaciones: ${formatNumber(bucket.publicaciones)}`;
+      actions.title = `Interacciones: ${formatNumber(bucket.interacciones)}`;
+      bars.append(posts, actions);
       group.append(bars, make("span", "chart-bucket-label", bucket.label));
       chart.append(group);
     });
-
-    const rangeLabel = activeRange === "all" ? "todo el periodo de prueba" : `los últimos ${activeRange} días`;
-    document.querySelector("#timeline-subtitle").textContent = `Actividad de ${metricName} · ${rangeLabel}`;
   }
 
-  function renderCategoryBreakdown(days) {
+  function renderCategories(categories) {
     categoryList.replaceChildren();
-    const keys = activeCategory === "all"
-      ? ["news", "art", "project"]
-      : [activeCategory];
-    const values = keys.map((key) => ({
-      key,
-      interactions: days.reduce((sum, day) => {
-        const category = day.categories[key];
-        return sum + category.reactions + category.comments + category.saves;
-      }, 0),
-    }));
-    const maximum = Math.max(1, ...values.map((item) => item.interactions));
-
-    values.forEach((item) => {
+    const visibleCategories = activeCategory === "all"
+      ? categories
+      : categories.filter((item) => item.categoria === activeCategory);
+    const maxInteractions = Math.max(0, ...visibleCategories.map(interactions));
+    visibleCategories.forEach((item) => {
       const row = make("div", "category-performance-item");
-      const label = make("span", "category-performance-label", categoryLabels[item.key]);
+      const label = make("span", "category-performance-label", categoryLabels[item.categoria] || item.categoria);
       const track = make("span", "category-performance-track");
-      const bar = make("span", `category-performance-fill category-${item.key}`);
-      bar.style.width = `${Math.max(1, (item.interactions / maximum) * 100)}%`;
-      bar.title = `${formatNumber(item.interactions)} interacciones`;
+      const bar = make("span", `category-performance-fill category-${item.categoria}`);
+      const total = interactions(item);
+      bar.style.width = maxInteractions ? `${(total / maxInteractions) * 100}%` : "0";
+      bar.title = `${formatNumber(total)} interacciones`;
       track.append(bar);
-      row.append(label, track, make("strong", "category-performance-value", formatNumber(item.interactions)));
+      row.append(label, track, make("strong", "category-performance-value", formatNumber(total)));
       categoryList.append(row);
     });
   }
 
-  function postInteractions(post) {
-    return post.reactions + post.comments + post.saves;
-  }
-
-  function renderTopPosts(days) {
-    const posts = filteredPosts(days)
-      .sort((first, second) => postInteractions(second) - postInteractions(first))
-      .slice(0, 5);
+  function renderTopPosts(posts) {
     postList.replaceChildren();
     if (!posts.length) {
-      postList.append(make("p", "no-results", "No hay publicaciones de muestra para estos filtros."));
+      postList.append(make("p", "no-results", "No hay publicaciones en este periodo y categoría."));
       return;
     }
 
@@ -168,30 +132,61 @@
       const item = make("article", "top-post-item");
       const copy = make("div", "top-post-copy");
       copy.append(
-        make("span", "", `${categoryLabels[post.category]} · ${formatShortDate(post.date)}`),
-        make("strong", "", post.title),
+        make("span", "", `${categoryLabels[post.categoria] || post.categoria} · ${formatShortDate(String(post.creado_en).slice(0, 10))}`),
+        make("strong", "", post.titulo),
       );
-      const metrics = make("div", "top-post-metrics");
+      const counts = make("div", "top-post-metrics");
       [
-        ["Alcance", post.reach],
-        ["Impresiones", post.impressions],
-        ["Interacciones", postInteractions(post)],
+        ["Reacciones", post.reacciones],
+        ["Comentarios", post.comentarios],
+        ["Guardados", post.guardados],
       ].forEach(([label, value]) => {
         const metric = make("span");
         metric.append(make("b", "", formatNumber(value)), document.createTextNode(label));
-        metrics.append(metric);
+        counts.append(metric);
       });
-      item.append(copy, metrics);
+      item.append(copy, counts);
       postList.append(item);
     });
   }
 
-  function render() {
-    const days = filteredDays();
-    renderKpis(aggregate(days, activeCategory));
-    renderTimeline(days);
-    renderCategoryBreakdown(days);
-    renderTopPosts(days);
+  function render(statistics) {
+    renderPersonalMetrics(statistics.usuario);
+    renderCommunityMetrics(statistics.comunidad);
+    renderTimeline(statistics.actividad);
+    renderCategories(statistics.por_categoria);
+    renderTopPosts(statistics.publicaciones_destacadas);
+  }
+
+  async function loadStatistics() {
+    const requestId = ++latestRequest;
+    const status = document.querySelector("#stats-status");
+    const source = document.querySelector("#stats-source");
+    const indicators = document.querySelector(".stats-kpi-grid");
+    indicators.setAttribute("aria-busy", "true");
+    status.textContent = "Consultando estadísticas reales…";
+
+    try {
+      const query = new URLSearchParams({ rango: activeRange, categoria: activeCategory });
+      const result = await window.newsArsSession.apiRequest(`estadisticas.php?${query}`, {});
+      if (requestId !== latestRequest) return;
+      const statistics = result.datos?.estadisticas || result.estadisticas;
+      if (!statistics || !statistics.usuario || !statistics.comunidad) {
+        throw new Error("La respuesta de estadísticas no tiene el formato esperado.");
+      }
+      render(statistics);
+      source.textContent = "Datos consultados en NewsArs";
+      status.textContent = "Métricas calculadas desde publicaciones e interacciones registradas.";
+    } catch (error) {
+      if (requestId !== latestRequest) return;
+      source.textContent = "Estadísticas no disponibles";
+      status.textContent = `No se pudieron cargar las métricas: ${error.message}`;
+      console.error("[NewsArs API] No se pudieron cargar las estadísticas.", error);
+    } finally {
+      if (requestId === latestRequest) {
+        indicators.setAttribute("aria-busy", "false");
+      }
+    }
   }
 
   document.querySelectorAll("[data-stats-range]").forEach((button) => {
@@ -202,8 +197,7 @@
         filter.classList.toggle("is-active", selected);
         filter.setAttribute("aria-pressed", String(selected));
       });
-      window.newsArsSession.record("Periodo de estadísticas filtrado", { range: activeRange });
-      render();
+      loadStatistics();
     });
   });
 
@@ -215,10 +209,16 @@
         filter.classList.toggle("is-active", selected);
         filter.setAttribute("aria-pressed", String(selected));
       });
-      window.newsArsSession.record("Categoría de estadísticas filtrada", { category: activeCategory });
-      render();
+      loadStatistics();
     });
   });
 
-  render();
+  if (!apiMode) {
+    document.querySelector("#stats-source").textContent = "Conecta tu cuenta para ver datos reales";
+    document.querySelector("#stats-status").textContent =
+      "Las métricas reales requieren una sesión activa y conexión con NewsArs.";
+    document.querySelector(".stats-kpi-grid").setAttribute("aria-busy", "false");
+  } else {
+    loadStatistics();
+  }
 })();

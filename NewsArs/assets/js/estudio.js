@@ -13,6 +13,8 @@
   const downloadLink = document.querySelector("#download-preview");
   const imageCache = new Map();
   const objectUrls = new Set();
+  const persistentImageSources = new Map();
+  const imagePersistenceReads = new Map();
   let canvasRenderFrame = 0;
   const pageFormats = {
     post: { label: "Post cuadrado", width: 1200, height: 1200 },
@@ -66,6 +68,7 @@
   const defaultFilters = { brightness: 100, contrast: 100, saturation: 100, grayscale: 0 };
   const project = {
     name: "Mi proyecto creativo",
+    databaseId: null,
     pages: [],
     activePageId: "",
     recentColors: [],
@@ -83,7 +86,6 @@
     throw new Error("NewsArs Studio necesita soporte de canvas en este navegador.");
   }
 
-  // TODO [BD/BACKEND]: Guardar páginas, capas y trazos en servidor y MariaDB.
   function makeLayer(values) {
     return {
       id: `layer-${nextLayerId++}`,
@@ -640,6 +642,155 @@
     renderActivePage(false);
   }
 
+  function updateSavedProjectOptions(projects) {
+    const select = document.querySelector("#saved-projects");
+    const selectedId = project.databaseId ? String(project.databaseId) : "";
+    select.replaceChildren(new Option("Selecciona un proyecto", ""));
+    projects.forEach((savedProject) => {
+      select.add(new Option(savedProject.nombre, String(savedProject.id)));
+    });
+    select.value = projects.some((savedProject) => String(savedProject.id) === selectedId)
+      ? selectedId
+      : "";
+    document.querySelector("#load-saved-project").disabled = !select.value;
+  }
+
+  async function loadSavedProjectList() {
+    const result = await window.newsArsSession.apiRequest("estudio.php", {});
+    updateSavedProjectOptions(result.datos.proyectos || []);
+  }
+
+  function makePersistentProject() {
+    const savedProject = JSON.parse(JSON.stringify(project));
+    delete savedProject.databaseId;
+    savedProject.pages.forEach((page) => {
+      page.undoStack = [];
+      page.redoStack = [];
+      page.layers.forEach((layer) => {
+        if (layer.type === "image" && !layer.src.startsWith("data:image/")) {
+          const storedSource = persistentImageSources.get(layer.src);
+          if (!storedSource) {
+            throw new Error("Espera a que las imágenes terminen de prepararse antes de guardar.");
+          }
+          layer.src = storedSource;
+        }
+      });
+    });
+    return savedProject;
+  }
+
+  async function saveStudioProject() {
+    const button = document.querySelector("#save-studio-project");
+    button.disabled = true;
+    setStatus("Guardando proyecto en tu cuenta…");
+    try {
+      await Promise.all(Array.from(imagePersistenceReads.values()));
+      const savedProject = makePersistentProject();
+      const content = JSON.stringify(savedProject);
+      if (new Blob([content]).size > 7 * 1024 * 1024) {
+        throw new Error("El proyecto supera el límite de 7 MB. Reduce el tamaño o cantidad de imágenes.");
+      }
+      const result = await window.newsArsSession.apiRequest("estudio.php", {
+        method: "POST",
+        csrf: true,
+        body: {
+          accion: "guardar",
+          id: project.databaseId || undefined,
+          nombre: project.name,
+          contenido: content,
+        },
+      });
+      project.databaseId = Number(result.datos.id);
+      document.querySelector("#studio-storage-status").textContent = "Guardado en tu cuenta";
+      setStatus("Proyecto guardado. Puedes volver a cargarlo después de cerrar la página.");
+      try {
+        await loadSavedProjectList();
+      } catch (error) {
+        console.error("[NewsArs API] No se pudo actualizar la lista de proyectos.", error);
+      }
+      window.showNewsArsToast("Proyecto guardado.");
+    } catch (error) {
+      setStatus(`No se pudo guardar el proyecto: ${error.message}`);
+      window.showNewsArsToast(error.message);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function loadSavedProject(savedProject) {
+    const documentData = savedProject.contenido;
+    if (!documentData || !Array.isArray(documentData.pages) || !documentData.pages.length) {
+      throw new Error("El contenido guardado no contiene páginas válidas.");
+    }
+    objectUrls.forEach((url) => URL.revokeObjectURL(url));
+    objectUrls.clear();
+    persistentImageSources.clear();
+    imagePersistenceReads.clear();
+    imageCache.clear();
+    project.name = documentData.name;
+    project.databaseId = Number(savedProject.id);
+    project.pages = documentData.pages.map((storedPage) => ({
+      ...storedPage,
+      layers: storedPage.layers.map((layer) => ({ ...layer })),
+      strokes: cloneStrokes(storedPage.strokes || []),
+      undoStack: [],
+      redoStack: [],
+      filters: { ...defaultFilters, ...(storedPage.filters || {}) },
+    }));
+    project.activePageId = project.pages.some((page) => page.id === documentData.activePageId)
+      ? documentData.activePageId
+      : project.pages[0].id;
+    project.recentColors = Array.isArray(documentData.recentColors)
+      ? documentData.recentColors.slice(0, 20)
+      : [];
+    nextPageId = Math.max(0, ...project.pages.map((page) => Number(String(page.id).match(/(\d+)$/)?.[1]) || 0)) + 1;
+    nextLayerId = Math.max(
+      0,
+      ...project.pages.flatMap((page) => page.layers.map((layer) => Number(String(layer.id).match(/(\d+)$/)?.[1]) || 0)),
+    ) + 1;
+    project.pages.forEach((page) => {
+      page.layers.forEach((layer) => {
+        if (layer.type !== "image") {
+          return;
+        }
+        const image = new Image();
+        imageCache.set(layer.src, image);
+        image.onload = () => {
+          updatePageThumbnail(page);
+          if (getActivePage() === page) {
+            renderActivePage(false);
+          }
+        };
+        image.onerror = () => setStatus(`No se pudo cargar una imagen del proyecto «${project.name}».`);
+        image.src = layer.src;
+      });
+    });
+    activeColor = project.recentColors[0] || activeColor;
+    renderPalette();
+    renderWorkspace();
+    document.querySelector("#studio-storage-status").textContent = "Proyecto guardado en tu cuenta";
+    setStatus(`Proyecto «${project.name}» cargado.`);
+  }
+
+  async function openSavedProject() {
+    const projectId = document.querySelector("#saved-projects").value;
+    if (!projectId) {
+      return;
+    }
+    const button = document.querySelector("#load-saved-project");
+    button.disabled = true;
+    try {
+      const result = await window.newsArsSession.apiRequest(`estudio.php?id=${encodeURIComponent(projectId)}`, {});
+      loadSavedProject(result.datos.proyecto);
+      await loadSavedProjectList();
+    } catch (error) {
+      setStatus(`No se pudo cargar el proyecto: ${error.message}`);
+      window.showNewsArsToast(error.message);
+    } finally {
+      button.disabled = !document.querySelector("#saved-projects").value;
+    }
+  }
+
   function selectLayer(layerId) {
     const page = getActivePage();
     page.selectedLayerId = page.layers.some((layer) => layer.id === layerId) ? layerId : "";
@@ -778,23 +929,50 @@
         URL.revokeObjectURL(url);
         objectUrls.delete(url);
         imageCache.delete(url);
+        persistentImageSources.delete(url);
       }
     });
   }
 
   function addLocalImage(file) {
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setStatus("Selecciona un archivo de imagen compatible.");
+    const supportedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (!supportedTypes.includes(file.type)) {
+      setStatus("Selecciona una imagen JPEG, PNG, WebP o GIF.");
       return;
     }
-    if (file.size > 15 * 1024 * 1024) {
-      setStatus("La imagen debe pesar 15 MB o menos.");
+    const maximumImageSize = window.newsArsSession.isApiMode() ? 4 * 1024 * 1024 : 15 * 1024 * 1024;
+    if (file.size > maximumImageSize) {
+      setStatus(window.newsArsSession.isApiMode()
+        ? "En modo de cuenta, las imágenes del proyecto deben pesar 4 MB o menos."
+        : "La imagen debe pesar 15 MB o menos.");
       return;
     }
 
     const page = getActivePage();
     const source = URL.createObjectURL(file);
+    const reader = new FileReader();
+    const readPromise = new Promise((resolve, reject) => {
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          persistentImageSources.set(source, reader.result);
+          resolve();
+        } else {
+          reject(new Error("No se pudo preparar la imagen para guardarla en el proyecto."));
+        }
+      };
+      reader.onerror = () => {
+        setStatus("No se pudo preparar la imagen para guardarla en el proyecto.");
+        reject(new Error("No se pudo preparar la imagen para guardarla en el proyecto."));
+      };
+    });
+    readPromise.catch(() => {});
+    imagePersistenceReads.set(source, readPromise);
+    readPromise.then(
+      () => imagePersistenceReads.delete(source),
+      () => imagePersistenceReads.delete(source),
+    );
+    reader.readAsDataURL(file);
     const image = new Image();
     objectUrls.add(source);
     imageCache.set(source, image);
@@ -808,6 +986,8 @@
       URL.revokeObjectURL(source);
       objectUrls.delete(source);
       imageCache.delete(source);
+      persistentImageSources.delete(source);
+      imagePersistenceReads.delete(source);
       if (getActivePage() === page) renderActivePage(false);
       setStatus("No se pudo leer la imagen local. Prueba con PNG, JPEG, WebP o GIF.");
     };
@@ -1254,16 +1434,56 @@
     recordAction("Vista previa PNG", { format: pageFormats[page.format].label, mimeType: "image/png" });
   }
 
-  function publishToWall() {
+  async function publishToWall() {
     const page = getActivePage();
     const firstText = page.layers.find((layer) => layer.type === "text" && layer.text.trim());
     const pageNumber = getActivePageIndex() + 1;
-    const now = new Date();
     const title = firstText?.text || `${project.name} · Página ${pageNumber}`;
+    const description = `Página ${pageNumber} · ${pageFormats[page.format].label} · ${page.layers.length} capas y ${page.strokes.length} trazos.`;
+    if (window.newsArsSession.isApiMode()) {
+      const publishButton = document.querySelector("#send-to-wall");
+      publishButton.disabled = true;
+      try {
+        renderComposition(canvas, page, false);
+        const imageBlob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        renderComposition(canvas, page, true);
+        if (!imageBlob) {
+          throw new Error("No se pudo exportar la página como PNG.");
+        }
+        const result = await window.newsArsSession.apiRequest("publicaciones.php", {
+          method: "POST",
+          csrf: true,
+          body: {
+            accion: "crear",
+            titulo: title,
+            contenido: description,
+            categoria: "arte",
+            etiquetas: ["NewsArsStudio", "Creación"],
+          },
+        });
+        try {
+          const imageFile = new File([imageBlob], `newsars-estudio-${Date.now()}.png`, { type: "image/png" });
+          await window.newsArsSession.uploadImage(imageFile, "publicacion", result.datos.publicacion.id);
+          setStatus(`Página ${pageNumber} publicada en el muro con su imagen.`);
+          window.showNewsArsToast("Diseño publicado en el muro.");
+        } catch (error) {
+          setStatus(`Publicación guardada, pero no se pudo subir la imagen: ${error.message}`);
+          window.showNewsArsToast("La publicación se guardó, pero faltó subir la imagen.");
+        }
+      } catch (error) {
+        setStatus(`No se pudo publicar el diseño: ${error.message}`);
+        window.showNewsArsToast(error.message);
+      } finally {
+        publishButton.disabled = false;
+      }
+      return;
+    }
+
+    const now = new Date();
     const user = window.newsArsSession.getUser() || window.mockData.currentUser;
     recordAction("Publicación simulada desde estudio", {
       title,
-      description: `Página ${pageNumber} · ${pageFormats[page.format].label} · ${page.layers.length} capas y ${page.strokes.length} trazos.`,
+      description,
       template: templates[page.templateKey]?.label || "Diseño libre",
       surface: "composición",
       createdAt: now.toISOString(),
@@ -1273,8 +1493,8 @@
       authorRole: user.role,
       format: page.format,
     });
-    setStatus(`Página ${pageNumber} registrada en el muro de prueba. No se subió ningún archivo.`);
-    window.showNewsArsToast("Página de prueba lista para el muro.");
+    setStatus(`Página ${pageNumber} preparada para el muro en esta sesión de prueba.`);
+    window.showNewsArsToast("Página preparada para el muro de prueba.");
   }
 
   function undoDrawing() {
@@ -1492,6 +1712,11 @@
   });
   previewDialog.addEventListener("close", () => previewImage.removeAttribute("src"));
   document.querySelector("#send-to-wall").addEventListener("click", publishToWall);
+  document.querySelector("#save-studio-project").addEventListener("click", saveStudioProject);
+  document.querySelector("#saved-projects").addEventListener("change", (event) => {
+    document.querySelector("#load-saved-project").disabled = !event.currentTarget.value;
+  });
+  document.querySelector("#load-saved-project").addEventListener("click", openSavedProject);
   window.addEventListener("pagehide", () => {
     objectUrls.forEach((url) => URL.revokeObjectURL(url));
   }, { once: true });
@@ -1521,4 +1746,19 @@
   project.activePageId = firstPage.id;
   syncFilterControls(firstPage);
   renderWorkspace();
+  if (window.newsArsSession.isApiMode()) {
+    document.querySelector("#studio-project-persistence").hidden = false;
+    document.querySelector("#studio-storage-status").textContent = "Proyecto sin guardar";
+    document.querySelector(".studio-footer-note").textContent =
+      "Guarda los cambios para asociar el proyecto y sus imágenes a tu cuenta NewsArs.";
+    window.newsArsSession.whenReady()
+      .then(() => loadSavedProjectList())
+      .catch((error) => {
+        setStatus(`No se pudo consultar la lista de proyectos: ${error.message}`);
+        console.error("[NewsArs API] No se pudieron cargar los proyectos del estudio.", error);
+      });
+  } else {
+    document.querySelector(".studio-footer-note").textContent =
+      "En modo de prueba, las páginas y los trazos existen solo mientras esta pestaña permanezca abierta.";
+  }
 })();

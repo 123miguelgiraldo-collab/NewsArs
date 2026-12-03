@@ -245,6 +245,10 @@
   white-space: nowrap;
 }
 
+.avatar-status[hidden] {
+  display: none;
+}
+
 .status-indicator {
   width: 6px;
   height: 6px;

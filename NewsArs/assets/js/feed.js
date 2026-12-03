@@ -6,7 +6,7 @@
   const search = document.querySelector("#feed-search");
   const dialog = document.querySelector("#post-dialog");
   const apiMode = window.newsArsSession.isApiMode();
-  let feedPosts = mockData.feedPosts;
+  let feedPosts = apiMode ? [] : mockData.feedPosts;
   let activeFilter = new URLSearchParams(window.location.search).get("filter") || "all";
   let pendingImageUrl = "";
   const objectUrls = new Set();
@@ -68,12 +68,14 @@
       title: post.titulo,
       description: post.contenido,
       author: {
+        userId: Number(post.autor?.id) || Number(post.id_usuario),
         name,
         handle: post.autor?.username || "creador",
         initials: name.split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase(),
-        role: "Creador NewsArs",
+        role: post.autor?.rol_creativo || "Creador NewsArs",
         color: accent[post.autor?.color_acento] || "#a68aff",
         avatarUrl: post.autor?.avatar_url || "",
+        followed: Boolean(post.autor?.seguido_por_viewer),
       },
       date: post.creado_en,
       tags: (post.etiquetas || []).map((tag) => `#${tag}`),
@@ -129,7 +131,9 @@
 
     const art = make("div", `feed-post-art scene-${post.art || "planet"}`);
     art.setAttribute("role", "img");
-    art.setAttribute("aria-label", `Imagen de muestra: ${post.title}`);
+    art.setAttribute("aria-label", post.imageUrl
+      ? `Imagen de la publicación: ${post.title}`
+      : `Composición visual de la publicación: ${post.title}`);
     if (post.imageUrl) {
       art.style.backgroundImage = `linear-gradient(0deg, rgba(10, 8, 15, 0.18), rgba(10, 8, 15, 0.02)), url("${window.newsArsSession.assetUrl(post.imageUrl)}")`;
     }
@@ -212,7 +216,6 @@
         return;
       }
       post.shares += 1;
-      // TODO [BACKEND/BD]: Crear un enlace compartible desde el servidor.
       renderFeed();
       window.showNewsArsToast("Publicación compartida en esta demostración.");
     });
@@ -309,6 +312,9 @@
       link.append(label, count);
       trendList.append(link);
     });
+    if (!trendItems.length) {
+      trendList.append(make("p", "no-results", "Aún no hay etiquetas registradas."));
+    }
   }
 
   function renderCreators() {
@@ -316,13 +322,13 @@
     list.replaceChildren();
     const creators = apiMode
       ? Array.from(new Map(feedPosts.map((post) => [post.author.handle, {
-        id: post.author.handle,
+        id: post.author.userId,
         name: post.author.name,
         handle: post.author.handle,
         role: post.author.role,
         initials: post.author.initials,
         color: post.author.color,
-        followed: false,
+        followed: post.author.followed,
       }])).values()).slice(0, 3)
       : mockData.creators.slice(0, 3);
     creators.forEach((creator) => {
@@ -334,9 +340,30 @@
       const follow = make("button", "creator-follow", creator.followed ? "Siguiendo" : "Seguir");
       follow.type = "button";
       follow.setAttribute("aria-pressed", String(creator.followed));
-      follow.addEventListener("click", () => {
+      follow.addEventListener("click", async () => {
         if (apiMode) {
-          window.showNewsArsToast("Seguir creadores estará disponible cuando se integre el endpoint de seguidores.");
+          follow.disabled = true;
+          try {
+            const result = await window.newsArsSession.apiRequest("interacciones.php", {
+              method: "POST",
+              csrf: true,
+              body: {
+                accion: "seguir",
+                id_usuario: creator.id,
+                seguir: !creator.followed,
+              },
+            });
+            feedPosts.forEach((post) => {
+              if (post.author.userId === creator.id) {
+                post.author.followed = Boolean(result.datos.siguiendo);
+              }
+            });
+            renderCreators();
+            window.showNewsArsToast(result.mensaje);
+          } catch (error) {
+            follow.disabled = false;
+            window.showNewsArsToast(error.message);
+          }
           return;
         }
         creator.followed = !creator.followed;
@@ -346,6 +373,9 @@
       row.append(avatar, copy, follow);
       list.append(row);
     });
+    if (!creators.length) {
+      list.append(make("p", "no-results", "Aún no hay creadores con publicaciones públicas."));
+    }
   }
 
   function openComposer() {
@@ -489,10 +519,15 @@
   });
 
   search.addEventListener("input", renderFeed);
-  document.querySelector("#sidebar-name").textContent = mockData.currentUser.name;
-  document.querySelector("#sidebar-handle").textContent = `@${mockData.currentUser.handle}`;
-  document.querySelector("#sidebar-avatar").textContent = mockData.currentUser.initials;
-  document.querySelector("#feed-current-avatar").textContent = mockData.currentUser.initials;
+  function renderSidebarUser(user) {
+    const name = user?.name || "Invitado";
+    const handle = user?.handle ? `@${user.handle}` : "Contenido público";
+    const initials = user?.initials || "✳";
+    document.querySelector("#sidebar-name").textContent = name;
+    document.querySelector("#sidebar-handle").textContent = handle;
+    document.querySelector("#sidebar-avatar").textContent = initials;
+    document.querySelector("#feed-current-avatar").textContent = initials;
+  }
 
   const initialFilter = ["all", "news", "art", "project", "devlog"].includes(activeFilter) ? activeFilter : "all";
   activeFilter = initialFilter;
@@ -530,24 +565,29 @@
         comments: [],
       };
     });
-  mockData.feedPosts.unshift(...studioPosts);
+  if (!apiMode) {
+    mockData.feedPosts.unshift(...studioPosts);
+  }
 
   window.addEventListener("beforeunload", () => objectUrls.forEach((url) => URL.revokeObjectURL(url)));
-  renderTrends();
-  renderCreators();
-  renderFeed();
   if (apiMode) {
     document.querySelector("#feed-post-form .local-demo-note").textContent =
       "La imagen se sube a NewsArs cuando publicas.";
-    const sessionUser = window.newsArsSession.getUser();
-    const signedIn = Boolean(sessionUser);
-    document.querySelector("#sidebar-name").textContent = signedIn ? sessionUser.name : "Invitado";
-    document.querySelector("#sidebar-handle").textContent = signedIn ? `@${sessionUser.handle}` : "Contenido público";
-    document.querySelector("#sidebar-avatar").textContent = signedIn ? sessionUser.initials : "✳";
-    document.querySelector("#feed-current-avatar").textContent = signedIn ? sessionUser.initials : "✳";
+    renderSidebarUser(window.newsArsSession.getUser());
+    window.addEventListener("newsars:sessionchange", (event) => {
+      renderSidebarUser(event.detail.user);
+    });
+    feedList.replaceChildren(make("p", "no-results", "Cargando publicaciones…"));
+    renderTrends();
+    renderCreators();
     loadApiFeed().catch((error) => {
       feedList.replaceChildren(make("p", "no-results", `No se pudo cargar el muro: ${error.message}`));
       console.error("[NewsArs API] No se pudo cargar el muro.", error);
     });
+  } else {
+    renderSidebarUser(mockData.currentUser);
+    renderTrends();
+    renderCreators();
+    renderFeed();
   }
 })();

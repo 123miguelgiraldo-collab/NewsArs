@@ -8,7 +8,7 @@
   const params = new URLSearchParams(window.location.search);
   const requestedConversationId = params.get("conversation");
   const requestedUserId = params.get("user");
-  let conversations = mockData.conversations;
+  let conversations = apiMode ? [] : mockData.conversations;
   let activeConversationId = "";
   let loadingConversation = false;
 
@@ -242,6 +242,12 @@
 
   if (apiMode) {
     document.querySelector(".local-demo-note").textContent = "Tus conversaciones se sincronizan con NewsArs.";
+    conversationList.replaceChildren(make("p", "no-results", "Cargando conversaciones…"));
+    document.querySelector("#chat-name").textContent = "Mensajes";
+    document.querySelector("#chat-avatar").textContent = "✳";
+    document.querySelector("#chat-status").textContent = "Consultando tus conversaciones…";
+    document.querySelector("#chat-messages").replaceChildren();
+    document.querySelector("#chat-form button[type=submit]").disabled = true;
     loadApiConversations().catch((error) => {
       document.querySelector("#chat-status").textContent = error.message;
       document.querySelector("#chat-form button[type=submit]").disabled = true;
