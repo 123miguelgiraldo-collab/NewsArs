@@ -95,9 +95,26 @@
   async function loadApiFeed() {
     const result = await window.newsArsSession.apiRequest("publicaciones.php", {});
     feedPosts = (result.publicaciones || []).map(mapApiPost);
+    const sharedPostId = new URLSearchParams(window.location.search).get("publicacion");
+    let sharedPostLoadFailed = false;
+    if (/^[1-9]\d*$/.test(sharedPostId || "") && !feedPosts.some((post) => post.apiId === Number(sharedPostId))) {
+      try {
+        const sharedResult = await window.newsArsSession.apiRequest(
+          `publicaciones.php?id_publicacion=${encodeURIComponent(sharedPostId)}`,
+          {},
+        );
+        feedPosts.push(...(sharedResult.publicaciones || []).map(mapApiPost));
+      } catch (error) {
+        sharedPostLoadFailed = true;
+        window.showNewsArsToast(`No se pudo cargar la publicación compartida: ${error.message}`);
+      }
+    }
     renderFeed();
     renderTrends();
     renderCreators();
+    if (sharedPostId && !focusSharedPost(sharedPostId) && !sharedPostLoadFailed) {
+      window.showNewsArsToast("La publicación compartida no está disponible o no tienes permiso para verla.");
+    }
   }
 
   function renderComment(comment) {
@@ -129,16 +146,6 @@
     header.append(avatar, author, label);
     article.append(header);
 
-    const art = make("div", `feed-post-art scene-${post.art || "planet"}`);
-    art.setAttribute("role", "img");
-    art.setAttribute("aria-label", post.imageUrl
-      ? `Imagen de la publicación: ${post.title}`
-      : `Composición visual de la publicación: ${post.title}`);
-    if (post.imageUrl) {
-      art.style.backgroundImage = `linear-gradient(0deg, rgba(10, 8, 15, 0.18), rgba(10, 8, 15, 0.02)), url("${window.newsArsSession.assetUrl(post.imageUrl)}")`;
-    }
-    article.append(art);
-
     const copy = make("div", "feed-post-copy");
     const meta = make("div", "post-topline");
     const time = make("time", "feed-post-time", formatDate(post.date));
@@ -146,6 +153,20 @@
     meta.append(make("span", "post-category", post.type === "news" ? "Novedad de la comunidad" : ["project", "devlog"].includes(post.type) ? "En proceso" : "Creación"));
     meta.append(time);
     copy.append(meta, make("h2", "", post.title), make("p", "", post.description));
+
+    if (post.imageUrl) {
+      const media = make("figure", "feed-post-media");
+      const image = make("img", "feed-post-image");
+      image.src = window.newsArsSession.assetUrl(post.imageUrl);
+      image.alt = `Imagen de la publicación: ${post.title}`;
+      media.append(image);
+      copy.append(media);
+    } else if (!apiMode) {
+      const art = make("div", `feed-post-art scene-${post.art || "planet"}`);
+      art.setAttribute("role", "img");
+      art.setAttribute("aria-label", `Composición visual de la publicación: ${post.title}`);
+      copy.append(art);
+    }
 
     const tags = make("div", "feed-tags");
     post.tags.forEach((tag) => {
@@ -208,16 +229,38 @@
       renderFeed();
       window.showNewsArsToast(post.saved ? "Guardado en tu colección de prueba." : "Quitado de guardados.");
     });
-    const share = make("button", "feed-action", `↗ Compartir · ${post.shares}`);
+    const share = make("button", "feed-action feed-share-action", "↗ Compartir");
     share.type = "button";
-    share.addEventListener("click", () => {
-      if (apiMode) {
-        window.showNewsArsToast("La creación de enlaces compartibles todavía no está disponible.");
-        return;
+    share.addEventListener("click", async () => {
+      const shareUrl = new URL(window.location.href);
+      shareUrl.searchParams.delete("filter");
+      shareUrl.searchParams.delete("q");
+      shareUrl.searchParams.set("publicacion", String(post.apiId || post.id));
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(shareUrl.toString());
+        } else {
+          const temporaryInput = document.createElement("textarea");
+          temporaryInput.value = shareUrl.toString();
+          temporaryInput.setAttribute("readonly", "");
+          temporaryInput.style.position = "fixed";
+          temporaryInput.style.opacity = "0";
+          document.body.append(temporaryInput);
+          let copied = false;
+          try {
+            temporaryInput.select();
+            copied = document.execCommand("copy");
+          } finally {
+            temporaryInput.remove();
+          }
+          if (!copied) {
+            throw new Error("El navegador no permitió copiar el enlace.");
+          }
+        }
+        window.showNewsArsToast("Enlace de la publicación copiado.");
+      } catch (error) {
+        window.showNewsArsToast(`No se pudo copiar el enlace: ${error.message}`);
       }
-      post.shares += 1;
-      renderFeed();
-      window.showNewsArsToast("Publicación compartida en esta demostración.");
     });
     actions.append(react, save, share);
     copy.append(actions);
@@ -294,6 +337,15 @@
     visiblePosts.forEach((post) => feedList.append(renderPost(post)));
   }
 
+  function focusSharedPost(postId) {
+    const sharedPost = Array.from(feedList.querySelectorAll(".feed-post"))
+      .find((post) => post.dataset.postId === String(postId));
+    if (!sharedPost) return false;
+    sharedPost.classList.add("is-shared-post");
+    window.setTimeout(() => sharedPost.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+    return true;
+  }
+
   function renderTrends() {
     const trendList = document.querySelector("#trending-feed");
     trendList.replaceChildren();
@@ -320,6 +372,9 @@
   function renderCreators() {
     const list = document.querySelector("#creators-to-follow");
     list.replaceChildren();
+    const currentUser = window.newsArsSession.getUser() || (!apiMode ? mockData.currentUser : null);
+    const currentUserId = Number(currentUser?.id) || null;
+    const currentUserHandle = String(currentUser?.handle || "").toLowerCase();
     const creators = apiMode
       ? Array.from(new Map(feedPosts.map((post) => [post.author.handle, {
         id: post.author.userId,
@@ -329,8 +384,14 @@
         initials: post.author.initials,
         color: post.author.color,
         followed: post.author.followed,
-      }])).values()).slice(0, 3)
-      : mockData.creators.slice(0, 3);
+      }])).values())
+        .filter((creator) => creator.id !== currentUserId
+          && creator.handle.toLowerCase() !== currentUserHandle
+          && !creator.followed)
+        .slice(0, 3)
+      : mockData.creators
+        .filter((creator) => creator.handle.toLowerCase() !== currentUserHandle && !creator.followed)
+        .slice(0, 3);
     creators.forEach((creator) => {
       const row = make("div", "creator-row");
       const avatar = make("span", "mock-avatar", creator.initials);
@@ -464,6 +525,7 @@
         });
         search.value = "";
         renderFeed();
+        renderTrends();
         dialog.close();
       } catch (error) {
         document.querySelector("#feed-post-feedback").textContent = error.message;
@@ -502,6 +564,7 @@
     });
     search.value = "";
     renderFeed();
+    renderTrends();
     dialog.close();
     window.showNewsArsToast("Publicación añadida temporalmente al muro.");
   });
@@ -589,5 +652,7 @@
     renderTrends();
     renderCreators();
     renderFeed();
+    const sharedPostId = new URLSearchParams(window.location.search).get("publicacion");
+    if (sharedPostId) focusSharedPost(sharedPostId);
   }
 })();

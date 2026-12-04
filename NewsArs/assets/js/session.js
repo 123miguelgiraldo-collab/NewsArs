@@ -30,7 +30,7 @@
     "#open-post-dialog",
     "#open-post-icon",
     ".reaction-button",
-    ".feed-action",
+    ".feed-action:not(.feed-share-action)",
     ".inline-comment-form button",
     ".creator-follow",
     ".connection-follow",

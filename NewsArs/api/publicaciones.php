@@ -17,6 +17,10 @@ if ($method === 'GET') {
     if (array_key_exists('id_usuario', $_GET) && ($authorId === false || $authorId === null || $authorId < 1)) {
         newsars_json_response(['ok' => false, 'error' => 'El id del autor no es válido.'], 422);
     }
+    $postId = filter_input(INPUT_GET, 'id_publicacion', FILTER_VALIDATE_INT);
+    if (array_key_exists('id_publicacion', $_GET) && ($postId === false || $postId === null || $postId < 1)) {
+        newsars_json_response(['ok' => false, 'error' => 'El id de la publicación no es válido.'], 422);
+    }
     if ($category !== '' && !in_array($category, ['noticia', 'arte', 'proyecto', 'devlog'], true)) {
         newsars_json_response(['ok' => false, 'error' => 'La categoría no es válida.'], 422);
     }
@@ -41,6 +45,10 @@ if ($method === 'GET') {
         if ($authorId !== null && $authorId !== false) {
             $conditions[] = 'p.id_usuario = :author_id';
             $params['author_id'] = $authorId;
+        }
+        if ($postId !== null && $postId !== false) {
+            $conditions[] = 'p.id_publicacion = :post_id';
+            $params['post_id'] = $postId;
         }
         if ($tag !== '') {
             $conditions[] = 'EXISTS (SELECT 1 FROM publicacion_etiquetas pet '

@@ -313,12 +313,21 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
+  overflow: hidden;
   border: 1px solid rgba(218, 202, 255, 0.17);
   border-radius: 50%;
   background: linear-gradient(140deg, #a68aff, #4a3e73);
   color: #fff;
   font-size: 10px;
   font-weight: 700;
+}
+
+.mock-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
 }
 
 .quick-compose-button {
@@ -355,6 +364,11 @@
   transform: translateY(-2px);
   border-color: rgba(184, 156, 255, 0.2);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.2);
+}
+
+.feed-post.is-shared-post {
+  outline: 2px solid rgba(184, 156, 255, 0.62);
+  outline-offset: 3px;
 }
 
 .feed-post-header {
@@ -427,6 +441,25 @@
   overflow: hidden;
   background-position: center;
   background-size: cover;
+}
+
+.feed-post-media {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 420px;
+  margin: 12px 0 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(9, 8, 14, 0.38);
+}
+
+.feed-post-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 420px;
+  object-fit: cover;
+  object-position: center;
 }
 
 .feed-post-art::before,
@@ -1591,6 +1624,14 @@
 
 .compact-mode .feed-post-art {
   height: 135px;
+}
+
+.compact-mode .feed-post-media {
+  max-height: 135px;
+}
+
+.compact-mode .feed-post-image {
+  max-height: 135px;
 }
 
 .compact-mode .feed-post-copy {
