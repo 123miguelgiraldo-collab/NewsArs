@@ -217,6 +217,7 @@ window.mockData = {
     emailUpdates: false,
     compactMode: false,
     accent: "violet",
+    themePreference: "system",
     reduceMotion: false,
     highContrast: false,
   },

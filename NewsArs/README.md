@@ -74,8 +74,9 @@ de la comunidad.
 
 Los datos de muestra compartidos están en `assets/js/mock-data.js`; el perfil
 completa su sección `profile` desde `assets/js/perfil.js`.
-`assets/js/session.js` mantiene el modo `mock` como predeterminado. Su estado de
-prueba viaja únicamente en memoria de la pestaña para sobrevivir la navegación
+`assets/js/session.js` mantiene el modo `api` activo por defecto. Para abrir la
+demostración sin PHP/MariaDB, cambia `AUTH_MODE` de `"api"` a `"mock"`. El estado
+de prueba viaja únicamente en memoria de la pestaña para sobrevivir la navegación
 entre archivos HTML; no usa `localStorage` ni `sessionStorage`. Al cerrar la
 pestaña termina la sesión simulada. En modo `api`, las páginas públicas del
 muro, explorar y perfiles consultables son de solo lectura para visitantes;
@@ -121,9 +122,13 @@ MariaDB/MySQL localmente:
 
    En ese caso abre `http://127.0.0.1:8000/`. Usa una dirección `http://` o
    `https://`; `file://` y Live Server no ejecutan los endpoints PHP.
-4. Para probar la base real, cambia `AUTH_MODE` de `"mock"` a `"api"` en
-   `assets/js/session.js`. Devuélvelo a `"mock"` si no tienes PHP o MariaDB/MySQL
-   activos; así el frontend continúa funcionando sin ellos.
+4. Para usar datos reales, conserva `AUTH_MODE = "api"` en
+   `assets/js/session.js`. Cambia temporalmente a `"mock"` solo si no tienes PHP
+   o MariaDB/MySQL activos; así el frontend continúa funcionando sin ellos.
+
+   Si la base ya existía antes de incorporar el tema, importa primero
+   `BD_NewsArs/migrate_add_tema.sql`. Las instalaciones nuevas ya crean la
+   columna `tema` al importar `newsars.sql`.
 
 `NewsArs/config/conexion.php` lee `NEWSARS_DB_HOST`, `NEWSARS_DB_NAME`,
 `NEWSARS_DB_USER` y `NEWSARS_DB_PASSWORD` cuando están definidos. Por defecto
@@ -149,5 +154,6 @@ En modo API, avatares, banners e imágenes de publicaciones se suben a
 de hasta 5 MB. En modo mock, las imágenes solo usan una vista previa local y
 no se suben.
 
-En modo API, la autenticación depende de la sesión PHP del servidor; el modo
-mock sigue siendo el predeterminado y no necesita PHP ni MariaDB.
+En modo API, la autenticación depende de la sesión PHP del servidor. El modo API
+está activo por defecto; el modo mock no necesita PHP ni MariaDB y puede usarse
+como demostración local.

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" role="img" aria-label="NewsArs">
+  <rect width="48" height="48" rx="12" fill="#8060c9"/>
+  <path d="M14 34V14h5l10 13V14h5v20h-5L19 21v13z" fill="#ffffff"/>
+  <circle cx="38" cy="34" r="2.5" fill="#c8b6f5"/>
+  <text x="58" y="34" fill="#f5f2fa" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="700" letter-spacing="-1">News<tspan fill="#c8b6f5">Ars</tspan></text>
+</svg>

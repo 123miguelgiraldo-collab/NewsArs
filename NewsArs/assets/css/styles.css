@@ -1,18 +1,4 @@
 :root {
-  color-scheme: dark;
-  --page: #111019;
-  --surface: #181722;
-  --surface-raised: #201e2b;
-  --surface-hover: #262331;
-  --text: #f5f2fa;
-  --muted: #a7a3b3;
-  --subtle: #777384;
-  --line: rgba(235, 230, 255, 0.1);
-  --purple: #a68aff;
-  --purple-bright: #b89cff;
-  --blue: #79b9ff;
-  --orange: #ffad76;
-  --green: #84d9b3;
   --font-body: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --font-display: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --radius-card: 18px;
@@ -106,10 +92,10 @@ main,
   place-content: center;
   border: 1px solid rgba(182, 151, 255, 0.43);
   border-radius: 11px;
-  background: linear-gradient(145deg, rgba(160, 127, 244, 0.21), rgba(112, 90, 169, 0.04));
+  background: var(--brand-primary) url("../img/favicon.svg") center/72% no-repeat;
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: 0;
   font-weight: 700;
 }
 

@@ -12,6 +12,7 @@ $fields = [
     'reducir_animaciones',
     'mostrar_estado_linea',
 ];
+$allowedThemes = ['sistema', 'claro', 'oscuro'];
 $input = [];
 if ($method === 'POST') {
     newsars_require_csrf();
@@ -22,6 +23,13 @@ try {
     $pdo = newsars_db();
     if ($method === 'POST') {
         $updates = [];
+        if (array_key_exists('tema', $input)) {
+            $theme = $input['tema'];
+            if (!is_string($theme) || !in_array($theme, $allowedThemes, true)) {
+                newsars_json_response(['ok' => false, 'error' => 'La preferencia de tema no es válida.'], 422);
+            }
+            $updates['tema'] = $theme;
+        }
         foreach ($fields as $field) {
             if (!array_key_exists($field, $input)) {
                 continue;
@@ -51,7 +59,7 @@ try {
 
     $query = $pdo->prepare(
         'SELECT notificar_reacciones, notificar_comentarios, notificar_seguidores, '
-        . 'reducir_animaciones, mostrar_estado_linea FROM configuracion_usuario WHERE id_usuario = :user_id'
+        . 'reducir_animaciones, mostrar_estado_linea, tema FROM configuracion_usuario WHERE id_usuario = :user_id'
     );
     $query->execute(['user_id' => (int) $user['id']]);
     $row = $query->fetch();
@@ -64,6 +72,9 @@ try {
             'mostrar_estado_linea',
         ], true);
     }
+    $settings['tema'] = $row && in_array((string) $row['tema'], $allowedThemes, true)
+        ? (string) $row['tema']
+        : 'sistema';
     newsars_json_response([
         'ok' => true,
         'mensaje' => $method === 'POST' ? 'Preferencias guardadas.' : 'Preferencias obtenidas.',

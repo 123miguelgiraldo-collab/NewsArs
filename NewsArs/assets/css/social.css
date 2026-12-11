@@ -1,16 +1,3 @@
-:root {
-  --social-bg: #111019;
-  --social-panel: #181722;
-  --social-panel-raised: #201e2b;
-  --social-line: rgba(235, 230, 255, 0.1);
-  --social-text: #f5f2fa;
-  --social-muted: #a7a3b3;
-  --social-dim: #777384;
-  --social-purple: #b89cff;
-  --social-blue: #8bc5ff;
-  --social-orange: #ffad76;
-}
-
 .social-page {
   min-height: 100vh;
   background:
@@ -109,6 +96,19 @@
   border-radius: 14px;
   background: linear-gradient(145deg, rgba(29, 27, 40, 0.96), rgba(23, 22, 32, 0.97));
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.1);
+}
+
+:root[data-theme="light"] .social-card {
+  background: var(--bg-surface);
+  box-shadow: 0 12px 35px rgba(43, 35, 61, 0.07);
+}
+
+:root[data-theme="light"] .social-input,
+:root[data-theme="light"] .social-textarea,
+:root[data-theme="light"] .social-select {
+  border-color: var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
 }
 
 .sidebar-card {

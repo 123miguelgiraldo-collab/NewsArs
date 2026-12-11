@@ -23,19 +23,28 @@
       renderCount(window.mockData.notifications.filter((item) => !item.read).length);
       return;
     }
-    window.newsArsSession.apiRequest("notificaciones.php", {})
+    window.newsArsSession.whenReady()
+      .then(() => {
+        if (!window.newsArsSession.isAuthenticated()) {
+          renderCount(0);
+          return null;
+        }
+        return window.newsArsSession.apiRequest("notificaciones.php", {});
+      })
       .then((result) => {
+        if (!result) return;
         window.newsArsUnreadNotificationCount = Number(result.no_leidas) || 0;
         renderCount(window.newsArsUnreadNotificationCount);
       })
       .catch((error) => {
-        if (!/inicia sesión/i.test(error.message)) {
-          console.error("[NewsArs API] No se pudieron actualizar las notificaciones.", error);
-        }
+        console.error("[NewsArs API] No se pudieron actualizar las notificaciones.", error);
         renderCount(0);
       });
   };
   window.refreshNewsArsNotificationBadges();
+  window.addEventListener("newsars:sessionchange", () => {
+    window.refreshNewsArsNotificationBadges();
+  });
 
   if (window.newsArsSession.isApiMode()) {
     let preferenceRequest = null;

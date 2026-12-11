@@ -179,6 +179,7 @@ CREATE TABLE IF NOT EXISTS configuracion_usuario (
     notificar_seguidores TINYINT(1) DEFAULT 1,
     reducir_animaciones TINYINT(1) DEFAULT 0,
     mostrar_estado_linea TINYINT(1) DEFAULT 1,
+    tema ENUM('sistema', 'claro', 'oscuro') NOT NULL DEFAULT 'sistema',
     CONSTRAINT fk_config_usuario FOREIGN KEY (id_usuario)
         REFERENCES usuarios(id_usuario) ON DELETE CASCADE
 ) ENGINE=InnoDB;

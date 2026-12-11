@@ -3,9 +3,13 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#111019">
+    <meta name="theme-color" content="#0f0d18">
+    <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="../assets/img/favicon.ico" sizes="32x32">
     <meta name="description" content="Preferencias temporales de cuenta, privacidad e interfaz en NewsArs.">
     <title>Configuración — NewsArs</title>
+    <script src="../assets/js/theme.js"></script>
+    <link rel="stylesheet" href="../assets/css/tokens.css">
     <link rel="stylesheet" href="../assets/css/styles.css">
     <link rel="stylesheet" href="../assets/css/social.css">
     <script src="../assets/js/mock-data.js" defer></script>
@@ -55,6 +59,7 @@
           </section>
           <section class="social-card settings-section" id="appearance-settings">
             <h2>Interfaz y accesibilidad</h2><p class="settings-description">Ajusta el tono visual y las opciones de lectura.</p>
+            <div class="setting-row"><div class="setting-copy"><strong>Tema</strong><span>Claro, oscuro o el tema del sistema.</span></div><div class="setting-control"><label class="visually-hidden" for="setting-theme">Tema</label><select class="social-select" id="setting-theme" name="themePreference"><option value="system">Sistema</option><option value="claro">Claro</option><option value="oscuro">Oscuro</option></select></div></div>
             <div class="setting-row"><div class="setting-copy"><strong>Acento de color</strong><span>Violeta, azul o naranja.</span></div><div class="accent-options" role="group" aria-label="Color de acento"><button class="accent-option accent-violet" type="button" data-accent="violet" aria-label="Violeta"></button><button class="accent-option accent-blue" type="button" data-accent="blue" aria-label="Azul"></button><button class="accent-option accent-orange" type="button" data-accent="orange" aria-label="Naranja"></button></div></div>
             <div class="setting-row"><div class="setting-copy"><strong>Movimiento reducido</strong><span>Limitar transiciones y animaciones.</span></div><label class="switch-control"><input name="reduceMotion" type="checkbox"><span></span><span class="visually-hidden">Movimiento reducido</span></label></div>
             <div class="setting-row"><div class="setting-copy"><strong>Contraste reforzado</strong><span>Marcar bordes y textos con más contraste.</span></div><label class="switch-control"><input name="highContrast" type="checkbox"><span></span><span class="visually-hidden">Contraste reforzado</span></label></div>

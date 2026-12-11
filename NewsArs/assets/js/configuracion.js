@@ -10,6 +10,7 @@
     orange: "#ffad76",
   };
   let selectedAccent = settings.accent;
+  let selectedTheme = settings.themePreference || "system";
   settings.notifyReactions = settings.notifyReactions !== false;
   settings.notifyComments = settings.notifyComments !== false;
   settings.notifyFollowers = settings.notifyFollowers !== false;
@@ -37,9 +38,18 @@
       "notifyReactions", "notifyComments", "notifyFollowers", "showOnlineStatus"].forEach((key) => {
       form.elements.namedItem(key).checked = settings[key];
     });
+    form.elements.namedItem("themePreference").value = selectedTheme;
     selectedAccent = settings.accent;
     applyAppearance();
   }
+
+  form.elements.namedItem("themePreference").addEventListener("change", (event) => {
+    selectedTheme = event.currentTarget.value;
+    settings.themePreference = selectedTheme;
+    if (window.newsArsTheme) {
+      window.newsArsTheme.apply(selectedTheme);
+    }
+  });
 
   document.querySelectorAll("[data-accent]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -74,6 +84,7 @@
       notificar_seguidores: form.elements.namedItem("notifyFollowers").checked,
       reducir_animaciones: form.elements.namedItem("reduceMotion").checked,
       mostrar_estado_linea: form.elements.namedItem("showOnlineStatus").checked,
+      tema: selectedTheme === "claro" ? "claro" : selectedTheme === "oscuro" ? "oscuro" : "sistema",
     };
     if (apiMode) {
       try {
@@ -115,6 +126,7 @@
       settings[key] = form.elements.namedItem(key).checked;
     });
     settings.accent = selectedAccent;
+    settings.themePreference = selectedTheme;
     applyAppearance();
     document.querySelector("#settings-status").textContent = apiMode
       ? "Nombre, privacidad, color y preferencias guardados en tu cuenta."
@@ -158,6 +170,8 @@
       settings.showOnlineStatus = saved.mostrar_estado_linea;
       settings.profileVisibility = profile.perfil_privado ? "private" : "community";
       settings.accent = { morado: "violet", azul: "blue", naranja: "orange" }[profile.color_acento] || "violet";
+      settings.themePreference = saved.tema === "claro" ? "claro" : saved.tema === "oscuro" ? "oscuro" : "system";
+      selectedTheme = settings.themePreference;
       loadSettings();
       form.setAttribute("aria-busy", "false");
       form.querySelectorAll("input, select, button").forEach((control) => {
