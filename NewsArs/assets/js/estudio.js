@@ -1752,7 +1752,14 @@
     document.querySelector(".studio-footer-note").textContent =
       "Guarda los cambios para asociar el proyecto y sus imágenes a tu cuenta NewsArs.";
     window.newsArsSession.whenReady()
-      .then(() => loadSavedProjectList())
+      .then(() => {
+        if (!window.newsArsSession.isAuthenticated()) {
+          document.querySelector("#studio-storage-status").textContent =
+            "Inicia sesión para consultar tus proyectos guardados.";
+          return null;
+        }
+        return loadSavedProjectList();
+      })
       .catch((error) => {
         setStatus(`No se pudo consultar la lista de proyectos: ${error.message}`);
         console.error("[NewsArs API] No se pudieron cargar los proyectos del estudio.", error);

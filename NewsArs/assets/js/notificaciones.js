@@ -38,11 +38,30 @@
       const item = make("article", `notification-item${notification.read ? "" : " is-unread"}`);
       const icon = make("span", `notification-icon type-${notification.type}`, iconByType[notification.type] || "✳");
       icon.setAttribute("aria-hidden", "true");
+      let identity = icon;
+      if (notification.author) {
+        const profileLink = make("a", "notification-profile-link");
+        profileLink.href = window.newsArsSession.profileUrl(notification.author);
+        profileLink.setAttribute("aria-label", `Ver el perfil de ${notification.author.name}`);
+        const avatar = make("span", "mock-avatar", notification.author.initials);
+        if (notification.author.avatarUrl) {
+          const image = make("img");
+          image.src = window.newsArsSession.assetUrl(notification.author.avatarUrl);
+          image.alt = "";
+          avatar.replaceChildren(image);
+        }
+        profileLink.append(avatar);
+        identity = profileLink;
+      }
       const copy = make("div", "notification-copy");
-      copy.append(make("strong", "", notification.title));
+      const title = make(notification.author ? "a" : "strong", "notification-title", notification.title);
+      if (notification.author) {
+        title.href = window.newsArsSession.profileUrl(notification.author);
+      }
+      copy.append(title);
       copy.append(make("span", "", notification.description));
       copy.append(make("time", "", notification.time));
-      item.append(icon, copy);
+      item.append(identity, copy);
 
       if (!notification.read) {
         const readButton = make("button", "social-icon-button notification-read-button", "✓");
@@ -133,6 +152,13 @@
       description: item.mensaje,
       time: new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" }).format(new Date(item.creado_en)),
       read: Boolean(item.leida),
+      author: item.origen ? {
+        id: item.origen.id,
+        handle: item.origen.username,
+        name: item.origen.nombre_completo,
+        initials: item.origen.nombre_completo.split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase(),
+        avatarUrl: item.origen.avatar_url || "",
+      } : null,
     }));
     unreadCount = Number(result.no_leidas) || 0;
     apiDataLoaded = true;
@@ -145,7 +171,8 @@
   if (apiMode) {
     document.querySelector(".local-demo-note").textContent = "El estado de lectura se sincroniza con tu cuenta.";
     document.querySelector("#mark-all-read").disabled = true;
-    loadApiNotifications()
+    window.newsArsSession.whenReady()
+      .then(() => window.newsArsSession.isAuthenticated() ? loadApiNotifications() : null)
       .then(() => {
         document.querySelector("#mark-all-read").disabled = false;
       })

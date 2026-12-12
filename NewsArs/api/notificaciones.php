@@ -11,7 +11,8 @@ if ($method === 'GET') {
         $pdo = newsars_db();
         $query = $pdo->prepare(
             'SELECT n.id_notificacion, n.tipo, n.referencia_id, n.mensaje, n.leida, n.creado_en, '
-            . 'u.id_usuario AS id_origen, u.nombre_completo AS nombre_origen, u.username AS username_origen '
+            .             'u.id_usuario AS id_origen, u.nombre_completo AS nombre_origen, '
+            . 'u.username AS username_origen, u.avatar_url AS avatar_origen '
             . 'FROM notificaciones n LEFT JOIN usuarios u ON u.id_usuario = n.id_usuario_origen '
             . 'WHERE n.id_usuario_destino = :user_id ORDER BY n.creado_en DESC, n.id_notificacion DESC LIMIT 100'
         );
@@ -31,6 +32,7 @@ if ($method === 'GET') {
                     'id' => (int) $row['id_origen'],
                     'nombre_completo' => (string) $row['nombre_origen'],
                     'username' => (string) $row['username_origen'],
+                    'avatar_url' => (string) ($row['avatar_origen'] ?? ''),
                 ],
             ];
         }

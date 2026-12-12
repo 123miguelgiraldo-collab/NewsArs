@@ -12,7 +12,7 @@ $password = $input['password'] ?? null;
 if (!is_string($identityValue) || !is_string($password)) {
     newsars_json_response(['ok' => false, 'error' => 'Completa el correo y la contraseña.'], 422);
 }
-$identity = trim($identityValue);
+$identity = strtolower(trim($identityValue));
 if ($identity === '' || strlen($identity) > 120 || $password === '' || strlen($password) > 1024) {
     newsars_json_response(['ok' => false, 'error' => 'Completa el correo y la contraseña.'], 422);
 }
@@ -20,7 +20,7 @@ if ($identity === '' || strlen($identity) > 120 || $password === '' || strlen($p
 try {
     $pdo = newsars_db();
     $statement = $pdo->prepare(
-        'SELECT id_usuario, nombre_completo, username, correo, password_hash, rol_creativo, color_acento '
+        'SELECT id_usuario, nombre_completo, username, correo, password_hash, rol_creativo, color_acento, avatar_url '
         . 'FROM usuarios WHERE correo = :email_identity OR username = :username_identity LIMIT 1'
     );
     $statement->execute([

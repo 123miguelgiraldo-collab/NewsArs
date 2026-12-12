@@ -8,6 +8,7 @@ CHARACTER SET utf8mb4
 COLLATE utf8mb4_unicode_ci;
 
 USE newsars_db;
+SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
 -- 1. USUARIOS Y PERFIL
@@ -200,13 +201,5 @@ CREATE TABLE IF NOT EXISTS proyectos_estudio (
     INDEX idx_proyecto_estudio_usuario_fecha (id_usuario, actualizado_en)
 ) ENGINE=InnoDB;
 
--- Índices adicionales para acelerar consultas de feed, mensajes y notificaciones
-CREATE INDEX idx_publicaciones_fecha ON publicaciones(creado_en DESC);
-CREATE INDEX idx_publicaciones_categoria ON publicaciones(categoria);
-CREATE INDEX idx_publicaciones_usuario_fecha_categoria ON publicaciones(id_usuario, creado_en, categoria);
-CREATE INDEX idx_reacciones_publicacion_fecha ON reacciones(id_publicacion, creado_en);
-CREATE INDEX idx_comentarios_publicacion_fecha ON comentarios(id_publicacion, creado_en);
-CREATE INDEX idx_guardados_publicacion_fecha ON guardados(id_publicacion, creado_en);
-CREATE INDEX idx_seguidores_seguido_fecha ON seguidores(id_seguido, creado_en);
-CREATE INDEX idx_mensajes_chat ON mensajes(id_emisor, id_receptor, creado_en);
-CREATE INDEX idx_notificaciones_usuario ON notificaciones(id_usuario_destino, leida, creado_en DESC);
+-- Índices adicionales para acelerar consultas de feed, mensajes y notificaciones.
+-- Se gestionan de forma idempotente en BD_NewsArs/migrate_integridad.sql.

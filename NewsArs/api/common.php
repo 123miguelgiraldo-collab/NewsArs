@@ -126,6 +126,7 @@ function newsars_public_user(array $row): array
         'email' => (string) $row['correo'],
         'role' => (string) ($row['rol_creativo'] ?? 'Creador'),
         'color' => (string) ($row['color_acento'] ?? 'morado'),
+        'avatarUrl' => (string) ($row['avatar_url'] ?? ''),
     ];
 }
 

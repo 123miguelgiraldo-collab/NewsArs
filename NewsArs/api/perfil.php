@@ -10,7 +10,7 @@ if ($method === 'GET') {
         $pdo = newsars_db();
         $viewer = newsars_current_user();
         $requestedId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-        $usernameValue = $_GET['username'] ?? '';
+        $usernameValue = $_GET['username'] ?? $_GET['user'] ?? '';
         if (!is_string($usernameValue)) {
             newsars_json_response(['ok' => false, 'error' => 'El nombre de usuario no es válido.'], 422);
         }
@@ -62,68 +62,94 @@ if ($method === 'GET') {
         }
 
         $isOwner = $viewer !== null && (int) $viewer['id'] === (int) $profile['id_usuario'];
-        if ((int) $profile['perfil_privado'] === 1 && !$isOwner && (int) $profile['seguido_por_viewer'] !== 1) {
-            newsars_json_response(['ok' => false, 'error' => 'Este perfil es privado.'], 403);
-        }
+        $isPrivate = (int) $profile['perfil_privado'] === 1;
+        $privacyLocked = $isPrivate && !$isOwner && (int) $profile['seguido_por_viewer'] !== 1;
+        $showOnlineStatus = (bool) $profile['mostrar_estado_linea'];
 
-        $postsQuery = $pdo->prepare(
+        $posts = [];
+        if (!$privacyLocked) {
+            $postsQuery = $pdo->prepare(
             'SELECT p.id_publicacion, p.titulo, p.contenido, p.categoria, p.imagen_url, p.es_fijada, p.creado_en, '
             . '(SELECT COUNT(*) FROM reacciones r WHERE r.id_publicacion = p.id_publicacion) AS reacciones, '
             . '(SELECT r.tipo FROM reacciones r WHERE r.id_publicacion = p.id_publicacion '
             . 'AND r.id_usuario = :viewer_id LIMIT 1) AS mi_reaccion, '
-            . '(SELECT COUNT(*) FROM comentarios c WHERE c.id_publicacion = p.id_publicacion) AS total_comentarios, '
+            . '(SELECT COUNT(*) FROM comentarios c JOIN usuarios cu ON cu.id_usuario = c.id_usuario '
+            . 'WHERE c.id_publicacion = p.id_publicacion AND (cu.perfil_privado = 0 '
+            . 'OR cu.id_usuario = :comment_owner_count OR EXISTS (SELECT 1 FROM seguidores sc '
+            . 'WHERE sc.id_seguidor = :comment_viewer_count AND sc.id_seguido = cu.id_usuario))) AS total_comentarios, '
             . 'GROUP_CONCAT(DISTINCT e.nombre ORDER BY e.nombre SEPARATOR \',\') AS etiquetas '
             . 'FROM publicaciones p LEFT JOIN publicacion_etiquetas pe ON pe.id_publicacion = p.id_publicacion '
             . 'LEFT JOIN etiquetas e ON e.id_etiqueta = pe.id_etiqueta '
             . 'WHERE p.id_usuario = :user_id GROUP BY p.id_publicacion '
             . 'ORDER BY p.es_fijada DESC, p.creado_en DESC'
-        );
-        $postsQuery->execute([
-            'user_id' => (int) $profile['id_usuario'],
-            'viewer_id' => $viewer === null ? 0 : (int) $viewer['id'],
-        ]);
-        $postRows = $postsQuery->fetchAll();
-        $commentsByPost = [];
-        if ($postRows) {
-            $postIds = array_map(static function (array $post): int {
-                return (int) $post['id_publicacion'];
-            }, $postRows);
-            $placeholders = implode(',', array_fill(0, count($postIds), '?'));
-            $commentsQuery = $pdo->prepare(
-                'SELECT c.id_publicacion, c.id_comentario, c.contenido, c.creado_en, u.nombre_completo '
-                . 'FROM comentarios c JOIN usuarios u ON u.id_usuario = c.id_usuario '
-                . 'WHERE c.id_publicacion IN (' . $placeholders . ') ORDER BY c.creado_en DESC, c.id_comentario DESC LIMIT 300'
             );
-            $commentsQuery->execute($postIds);
-            foreach ($commentsQuery->fetchAll() as $comment) {
-                $commentsByPost[(int) $comment['id_publicacion']][] = [
-                    'id' => (int) $comment['id_comentario'],
-                    'contenido' => (string) $comment['contenido'],
-                    'autor' => (string) $comment['nombre_completo'],
-                    'creado_en' => (string) $comment['creado_en'],
+            $postsQuery->execute([
+                'user_id' => (int) $profile['id_usuario'],
+                'viewer_id' => $viewer === null ? 0 : (int) $viewer['id'],
+                'comment_owner_count' => $viewer === null ? 0 : (int) $viewer['id'],
+                'comment_viewer_count' => $viewer === null ? 0 : (int) $viewer['id'],
+            ]);
+            $postRows = $postsQuery->fetchAll();
+            $commentsByPost = [];
+            if ($postRows) {
+                $postIds = array_map(static function (array $post): int {
+                    return (int) $post['id_publicacion'];
+                }, $postRows);
+                $postPlaceholders = [];
+                $commentParams = [
+                    'comment_owner_id' => $viewer === null ? 0 : (int) $viewer['id'],
+                    'comment_viewer_id' => $viewer === null ? 0 : (int) $viewer['id'],
+                ];
+                foreach ($postIds as $index => $postId) {
+                    $key = 'post_' . $index;
+                    $postPlaceholders[] = ':' . $key;
+                    $commentParams[$key] = $postId;
+                }
+                $commentsQuery = $pdo->prepare(
+                    'SELECT c.id_publicacion, c.id_comentario, c.contenido, c.creado_en, '
+                    . 'u.id_usuario, u.nombre_completo, u.username, u.avatar_url '
+                    . 'FROM comentarios c JOIN usuarios u ON u.id_usuario = c.id_usuario '
+                    . 'WHERE c.id_publicacion IN (' . implode(',', $postPlaceholders) . ') '
+                    . 'AND (u.perfil_privado = 0 OR u.id_usuario = :comment_owner_id OR EXISTS ('
+                    . 'SELECT 1 FROM seguidores sc WHERE sc.id_seguidor = :comment_viewer_id '
+                    . 'AND sc.id_seguido = u.id_usuario)) '
+                    . 'ORDER BY c.creado_en DESC, c.id_comentario DESC LIMIT 300'
+                );
+                $commentsQuery->execute($commentParams);
+                foreach ($commentsQuery->fetchAll() as $comment) {
+                    $commentsByPost[(int) $comment['id_publicacion']][] = [
+                        'id' => (int) $comment['id_comentario'],
+                        'contenido' => (string) $comment['contenido'],
+                        'autor' => [
+                            'id' => (int) $comment['id_usuario'],
+                            'nombre_completo' => (string) $comment['nombre_completo'],
+                            'username' => (string) $comment['username'],
+                            'avatar_url' => (string) ($comment['avatar_url'] ?? ''),
+                        ],
+                        'creado_en' => (string) $comment['creado_en'],
+                    ];
+                }
+            }
+            foreach ($postRows as $post) {
+                $posts[] = [
+                    'id' => (int) $post['id_publicacion'],
+                    'titulo' => (string) $post['titulo'],
+                    'contenido' => (string) $post['contenido'],
+                    'categoria' => (string) $post['categoria'],
+                    'imagen_url' => $post['imagen_url'],
+                    'es_fijada' => (bool) $post['es_fijada'],
+                    'creado_en' => (string) $post['creado_en'],
+                    'reacciones' => (int) $post['reacciones'],
+                    'mi_reaccion' => $post['mi_reaccion'],
+                    'total_comentarios' => (int) $post['total_comentarios'],
+                    'comentarios' => $commentsByPost[(int) $post['id_publicacion']] ?? [],
+                    'etiquetas' => $post['etiquetas'] ? explode(',', (string) $post['etiquetas']) : [],
                 ];
             }
         }
-        $posts = [];
-        foreach ($postRows as $post) {
-            $posts[] = [
-                'id' => (int) $post['id_publicacion'],
-                'titulo' => (string) $post['titulo'],
-                'contenido' => (string) $post['contenido'],
-                'categoria' => (string) $post['categoria'],
-                'imagen_url' => $post['imagen_url'],
-                'es_fijada' => (bool) $post['es_fijada'],
-                'creado_en' => (string) $post['creado_en'],
-                'reacciones' => (int) $post['reacciones'],
-                'mi_reaccion' => $post['mi_reaccion'],
-                'total_comentarios' => (int) $post['total_comentarios'],
-                'comentarios' => $commentsByPost[(int) $post['id_publicacion']] ?? [],
-                'etiquetas' => $post['etiquetas'] ? explode(',', (string) $post['etiquetas']) : [],
-            ];
-        }
 
         $connections = [];
-        if ($connectionsValue !== '') {
+        if ($connectionsValue !== '' && !$privacyLocked) {
             $connectionId = $connectionsValue === 'followers' ? 's.id_seguidor' : 's.id_seguido';
             $relationship = $connectionsValue === 'followers'
                 ? 's.id_seguido = :profile_id'
@@ -158,21 +184,35 @@ if ($method === 'GET') {
             'username' => (string) $profile['username'],
             'rol_creativo' => (string) ($profile['rol_creativo'] ?? 'Creador'),
             'biografia' => (string) ($profile['biografia'] ?? ''),
-            'estado_texto' => (string) ($profile['estado_texto'] ?? ''),
+            'estado_texto' => $showOnlineStatus ? (string) ($profile['estado_texto'] ?? '') : '',
             'ubicacion' => (string) ($profile['ubicacion'] ?? ''),
             'sitio_web' => (string) ($profile['sitio_web'] ?? ''),
             'avatar_url' => (string) ($profile['avatar_url'] ?? ''),
             'banner_url' => (string) ($profile['banner_url'] ?? ''),
             'color_acento' => (string) ($profile['color_acento'] ?? 'morado'),
-            'perfil_privado' => (bool) $profile['perfil_privado'],
-            'mostrar_estado_linea' => (bool) $profile['mostrar_estado_linea'],
+            'perfil_privado' => $isPrivate,
+            'mostrar_estado_linea' => $showOnlineStatus,
             'creado_en' => (string) $profile['creado_en'],
             'seguidores' => (int) $profile['seguidores'],
             'seguidos' => (int) $profile['seguidos'],
             'total_publicaciones' => (int) $profile['publicaciones'],
             'seguido_por_viewer' => (bool) $profile['seguido_por_viewer'],
             'es_propietario' => $isOwner,
+            'privacy_locked' => $privacyLocked,
         ];
+        if ($privacyLocked) {
+            $profileData = [
+                'id' => (int) $profile['id_usuario'],
+                'nombre_completo' => (string) $profile['nombre_completo'],
+                'username' => (string) $profile['username'],
+                'avatar_url' => (string) ($profile['avatar_url'] ?? ''),
+                'color_acento' => (string) ($profile['color_acento'] ?? 'morado'),
+                'perfil_privado' => true,
+                'seguido_por_viewer' => false,
+                'es_propietario' => false,
+                'privacy_locked' => true,
+            ];
+        }
         if ($isOwner) {
             $profileData['correo'] = (string) $profile['correo'];
         }
@@ -189,8 +229,8 @@ if ($method === 'GET') {
     }
 }
 
-newsars_require_csrf();
 $user = newsars_require_auth();
+newsars_require_csrf();
 $input = newsars_read_json();
 
 $allowedFields = [
@@ -270,7 +310,7 @@ try {
     $statement = $pdo->prepare('UPDATE usuarios SET ' . implode(', ', $assignments) . ' WHERE id_usuario = :id');
     $statement->execute($params);
     $select = $pdo->prepare(
-        'SELECT id_usuario, nombre_completo, username, correo, rol_creativo, color_acento '
+        'SELECT id_usuario, nombre_completo, username, correo, rol_creativo, color_acento, avatar_url '
         . 'FROM usuarios WHERE id_usuario = :id'
     );
     $select->execute(['id' => (int) $user['id']]);

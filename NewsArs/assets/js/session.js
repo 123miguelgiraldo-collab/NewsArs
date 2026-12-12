@@ -43,7 +43,7 @@
     "#chat-form button[type='submit']",
     "#mark-all-read",
     ".notification-read-button",
-    "[data-accent]",
+    "button[data-accent]",
     "[data-settings-jump]",
   ].join(", ");
   const ORIGINAL_MOCK_USER = window.mockData?.currentUser
@@ -235,6 +235,8 @@
     const color = /^#[0-9a-f]{6}$/i.test(String(user.color || ""))
       ? user.color
       : accentColors[user.color] || "#a68aff";
+    const accent = { morado: "violet", azul: "blue", naranja: "orange" }[user.color]
+      || (String(user.color || "").startsWith("#") ? "violet" : "violet");
     return {
       id: Number.isInteger(Number(user.id)) && Number(user.id) > 0 ? Number(user.id) : null,
       name,
@@ -242,6 +244,8 @@
       initials: String(user.initials || initialsFromName(name)).slice(0, 3),
       role: String(user.role || "Creador NewsArs").trim(),
       color,
+      accent,
+      avatarUrl: String(user.avatarUrl || user.avatar_url || ""),
     };
   }
 
@@ -292,6 +296,15 @@
       : `${prefix}index.html#acceso`;
   }
 
+  function profileUrl(user) {
+    const prefix = document.body.dataset.page === "home" ? "pages/" : "";
+    const identifier = user?.handle || user?.username;
+    const query = identifier
+      ? `user=${encodeURIComponent(String(identifier).replace(/^@/, ""))}`
+      : `id=${encodeURIComponent(String(user?.id || ""))}`;
+    return `${prefix}perfil.html?${query}`;
+  }
+
   function createAccessDialog() {
     accessDialog = document.createElement("dialog");
     accessDialog.className = "session-dialog";
@@ -312,6 +325,14 @@
       </div>`;
     document.body.append(accessDialog);
     accessDialog.querySelector(".session-dialog-close").addEventListener("click", () => accessDialog.close());
+    accessDialog.querySelectorAll(".session-dialog-actions a").forEach((link) => {
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        const destination = link.href;
+        accessDialog.close();
+        window.location.assign(destination);
+      });
+    });
     accessDialog.addEventListener("click", (event) => {
       if (event.target === accessDialog) {
         accessDialog.close();
@@ -487,7 +508,7 @@
         if (state.authenticated) {
           headerCta.href = "pages/feed.html";
           headerCta.removeAttribute("data-auth-mode");
-          if (label) label.textContent = "Ir al muro";
+          if (label) label.textContent = "Ver publicaciones";
         } else {
           headerCta.href = "#acceso";
           headerCta.dataset.authMode = "login";
@@ -508,7 +529,7 @@
     const profileQuery = new URLSearchParams(window.location.search);
     const publicApiProfile = requestedApiMode
       && pageName === "profile"
-      && (profileQuery.has("id") || profileQuery.has("username"));
+      && (profileQuery.has("id") || profileQuery.has("username") || profileQuery.has("user"));
     const requiresAuthentication = PRIVATE_PAGES.has(pageName) && !state.authenticated && !publicApiProfile;
 
     if (main) {
@@ -546,6 +567,18 @@
 
   function refresh() {
     syncMockUser();
+    if (window.newsArsTheme) {
+      const localAccent = window.newsArsTheme.getAccent();
+      if (localAccent === "custom") {
+        let hue = 270;
+        try {
+          hue = Number(localStorage.getItem("newsars-accent-hue")) || 270;
+        } catch (error) {}
+        window.newsArsTheme.applyCustomAccent(hue, false);
+      } else {
+        window.newsArsTheme.applyAccent(state.user?.accent || "violet", false);
+      }
+    }
     document.body.classList.toggle("session-guest", !state.authenticated);
     document.body.classList.toggle("session-user", state.authenticated);
     renderNavigation();
@@ -640,6 +673,7 @@
     activate,
     apiRequest,
     assetUrl,
+    profileUrl,
     isApiMode: () => apiMode,
     isAuthenticated: () => state.authenticated,
     getUser: () => state.user ? { ...state.user } : null,

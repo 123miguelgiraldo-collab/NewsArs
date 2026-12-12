@@ -33,6 +33,7 @@
         handle: post.autor?.username || "creador",
         role: post.autor?.rol_creativo || "Creador NewsArs",
         followed: Boolean(post.autor?.seguido_por_viewer),
+        avatarUrl: post.autor?.avatar_url || "",
       },
       tags: (post.etiquetas || []).map((tag) => `#${tag}`),
       art: "planet",
@@ -123,6 +124,7 @@
         name: post.author.name,
         handle: post.author.handle,
         role: post.author.role,
+        avatarUrl: post.author.avatarUrl || "",
         initials: post.author.name.split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase(),
         color: "#a68aff",
         followed: post.author.followed,
@@ -133,8 +135,18 @@
       const row = make("div", "creator-row");
       const avatar = make("span", "mock-avatar", creator.initials);
       avatar.style.background = `linear-gradient(140deg, ${creator.color}, #433767)`;
-      const copy = make("div", "creator-row-copy");
+      if (creator.avatarUrl) {
+        const image = make("img");
+        image.src = window.newsArsSession.assetUrl(creator.avatarUrl);
+        image.alt = "";
+        avatar.replaceChildren(image);
+      }
+      const profileLink = make("a", "creator-profile-link");
+      profileLink.href = window.newsArsSession.profileUrl({ id: creator.id, handle: creator.handle });
+      profileLink.setAttribute("aria-label", `Ver el perfil de ${creator.name}`);
+      const copy = make("span", "creator-row-copy");
       copy.append(make("strong", "", creator.name), make("span", "", `${creator.role} · @${creator.handle}`));
+      profileLink.append(avatar, copy);
       const button = make("button", "creator-follow", creator.followed ? "Siguiendo" : "Seguir");
       button.type = "button";
       button.setAttribute("aria-pressed", String(creator.followed));
@@ -164,7 +176,7 @@
         renderCreators();
         window.showNewsArsToast(creator.followed ? `Ahora sigues a ${creator.name}.` : `Dejaste de seguir a ${creator.name}.`);
       });
-      row.append(avatar, copy, button);
+      row.append(profileLink, button);
       container.append(row);
     });
     if (!creators.length) {

@@ -255,6 +255,7 @@ function mapApiProfile(data, posts) {
     isFollowing: Boolean(data.seguido_por_viewer),
     isOwner: Boolean(data.es_propietario),
     isPrivate: Boolean(data.perfil_privado),
+    isPrivacyLocked: Boolean(data.privacy_locked),
     showOnlineStatus: data.mostrar_estado_linea !== false,
     metrics: {
       followers: Number(data.seguidores) || 0,
@@ -282,7 +283,10 @@ function mapApiProfile(data, posts) {
       liked: Boolean(post.mi_reaccion),
       isPinned: Boolean(post.es_fijada),
       comments: (post.comentarios || []).map((comment) => ({
-        author: comment.autor,
+        author: comment.autor?.nombre_completo || comment.autor || "Creador",
+        authorId: Number(comment.autor?.id) || null,
+        authorHandle: comment.autor?.username || "",
+        avatarUrl: comment.autor?.avatar_url || "",
         text: comment.contenido,
       })),
     })),
@@ -295,7 +299,8 @@ async function loadApiProfile() {
   document.querySelector("#main-content").setAttribute("aria-busy", "true");
   const params = new URLSearchParams(window.location.search);
   const requestParams = new URLSearchParams();
-  if (params.has("username")) requestParams.set("username", params.get("username"));
+  if (params.has("user")) requestParams.set("user", params.get("user"));
+  else if (params.has("username")) requestParams.set("username", params.get("username"));
   if (params.has("id")) requestParams.set("id", params.get("id"));
   const query = requestParams.toString();
   const result = await window.newsArsSession.apiRequest(`perfil.php${query ? `?${query}` : ""}`, {});
@@ -363,10 +368,22 @@ function setBannerBackground(container, profile) {
 }
 
 function applyAccent(profile) {
+  if (document.documentElement.dataset.accent === "custom") {
+    return;
+  }
   const colors = palette[profile.accent] || palette.violet;
-  document.documentElement.style.setProperty("--profile-accent", colors.accent);
+  const lightTheme = document.documentElement.dataset.theme === "light";
+  const accentKey = profile.accent === "blue" ? "blue" : profile.accent === "orange" ? "orange" : "violet";
+  const accentOverride = lightTheme
+    ? { violet: "#7048ba", blue: "#4c7fd9", orange: "#c56f3e" }[accentKey]
+    : colors.accent;
+  document.documentElement.style.setProperty("--profile-accent", accentOverride);
   document.documentElement.style.setProperty("--profile-accent-soft", colors.soft);
   document.documentElement.style.setProperty("--profile-accent-line", colors.line);
+  document.documentElement.style.setProperty("--brand-primary", accentOverride);
+  document.documentElement.style.setProperty("--accent-primary", accentOverride);
+  document.documentElement.style.setProperty("--social-purple", accentOverride);
+  document.documentElement.style.setProperty("--purple-bright", accentOverride);
 }
 
 function showToast(message) {
@@ -428,11 +445,28 @@ function renderProfileHeader(profile) {
   document.querySelector("#edit-profile-button").hidden = !isOwner;
   document.querySelector("#new-post-button").hidden = !isOwner;
   document.querySelector("#banner-edit-button").hidden = !isOwner;
+  document.querySelector("#profile-avatar").setAttribute(
+    "aria-label",
+    isOwner ? "Editar avatar del perfil" : `Avatar de ${profile.name}`,
+  );
   document.querySelector("#profile-avatar").disabled = !isOwner;
   document.querySelector("#follow-button").hidden = isOwner;
   document.querySelector("#message-button").hidden = isOwner;
+  document.querySelector("#message-button").textContent = "Enviar mensaje ↗";
+  document.querySelector("#message-button").setAttribute("aria-label", `Enviar mensaje a ${profile.name}`);
   document.querySelector("#follow-button").textContent = profile.isFollowing ? "Siguiendo" : "Seguir";
   document.querySelector("#follow-button").setAttribute("aria-pressed", String(Boolean(profile.isFollowing)));
+  document.querySelector("#profile-private-notice").hidden = !profile.isPrivacyLocked;
+  document.querySelector(".profile-stats").hidden = profile.isPrivacyLocked;
+  document.querySelector(".profile-tabs").hidden = profile.isPrivacyLocked;
+  document.querySelector(".profile-content").hidden = profile.isPrivacyLocked;
+  document.querySelector(".profile-details").hidden = profile.isPrivacyLocked;
+  document.querySelector("#profile-bio").hidden = profile.isPrivacyLocked;
+  document.querySelector("#creator-badge").hidden = profile.isPrivacyLocked;
+  document.querySelector("#banner-coordinate").hidden = profile.isPrivacyLocked;
+  document.querySelector("#banner-caption").hidden = profile.isPrivacyLocked;
+  document.querySelector("#avatar-status").hidden = profile.isPrivacyLocked
+    || (apiMode && profile.showOnlineStatus === false);
   document.querySelector("#view-mode-label").textContent = isOwner ? "Ver perfil visitante" : "Volver a mi perfil";
   applyAccent(profile);
   refreshStats(profile);
@@ -476,7 +510,9 @@ function createPostCard(post, profile) {
   const authorRow = createElement("div", "post-author-row");
   const miniAvatar = createElement("span", "post-mini-avatar", profile.initials || initialsFromName(profile.name));
   miniAvatar.setAttribute("aria-hidden", "true");
-  authorRow.append(miniAvatar, createElement("span", "post-author-name", profile.name));
+  const authorLink = createElement("a", "post-author-name", profile.name);
+  authorLink.href = window.newsArsSession.profileUrl({ id: profile.id, handle: profile.handle });
+  authorRow.append(miniAvatar, authorLink);
   const actions = createElement("div", "post-actions");
   const reaction = createElement("button", "post-action-button", `${post.liked ? "♥" : "♡"} ${formatNumber(post.reactions)}`);
   reaction.type = "button";
@@ -548,7 +584,21 @@ function createPostCard(post, profile) {
     const comments = createElement("ul", "comment-list");
     post.comments.forEach((comment) => {
       const item = createElement("li", "comment-item");
-      item.append(createElement("strong", "", comment.author));
+      const author = createElement("a", "profile-comment-author");
+      if (comment.authorHandle || comment.authorId) {
+        author.href = window.newsArsSession.profileUrl({ id: comment.authorId, handle: comment.authorHandle });
+      } else {
+        author.removeAttribute("href");
+      }
+      const avatar = createElement("span", "profile-comment-avatar", initialsFromName(comment.author));
+      if (comment.avatarUrl) {
+        const image = createElement("img");
+        image.src = window.newsArsSession.assetUrl(comment.avatarUrl);
+        image.alt = "";
+        avatar.replaceChildren(image);
+      }
+      author.append(avatar, createElement("strong", "", comment.author));
+      item.append(author);
       item.append(document.createTextNode(comment.text));
       comments.append(item);
     });
@@ -657,10 +707,12 @@ function renderAbout(profile) {
 function renderProfile() {
   const profile = currentProfile();
   renderProfileHeader(profile);
-  renderPosts(profile);
-  renderGallery(profile);
-  renderCollections(profile);
-  renderAbout(profile);
+  if (!profile.isPrivacyLocked) {
+    renderPosts(profile);
+    renderGallery(profile);
+    renderCollections(profile);
+    renderAbout(profile);
+  }
 }
 
 function setActiveTab(tabName, moveFocus) {
@@ -1103,6 +1155,10 @@ document.querySelector("#follow-button").addEventListener("click", async () => {
       });
       profile.isFollowing = Boolean(result.datos.siguiendo);
       profile.metrics.followers = Number(result.datos.seguidores) || 0;
+      if (profile.isPrivate) {
+        await loadApiProfile();
+        return;
+      }
       renderProfileHeader(profile);
       showToast(result.mensaje);
     } catch (error) {
@@ -1179,7 +1235,8 @@ async function renderConnections() {
           avatar.textContent = initialsFromName(person.nombre_completo);
         }
         avatar.setAttribute("aria-hidden", "true");
-        const info = createElement("span", "connection-copy");
+        const info = createElement("a", "connection-copy");
+        info.href = window.newsArsSession.profileUrl({ id: person.id, handle: person.username });
         info.append(createElement("strong", "", person.nombre_completo));
         info.append(createElement("span", "", `@${person.username} · ${person.rol_creativo}`));
         const following = Boolean(person.seguido_por_viewer);
@@ -1227,7 +1284,8 @@ async function renderConnections() {
     const avatar = createElement("span", "connection-avatar", person.initials);
     avatar.style.setProperty("--connection-color", person.color);
     avatar.setAttribute("aria-hidden", "true");
-    const info = createElement("span", "connection-copy");
+    const info = createElement("a", "connection-copy");
+    info.href = window.newsArsSession.profileUrl({ handle: person.handle });
     info.append(createElement("strong", "", person.name));
     info.append(createElement("span", "", `@${person.handle} · ${person.role}`));
     const button = createElement("button", `connection-follow${person.followedByMe ? " is-following" : ""}`, person.followedByMe ? "Siguiendo" : "Seguir");
@@ -1278,16 +1336,23 @@ window.addEventListener("beforeunload", () => {
 });
 
 if (apiMode) {
-  document.querySelector("#profile-name").textContent = "Cargando perfil…";
-  document.querySelector("#post-list").replaceChildren(createElement("p", "empty-state", "Cargando publicaciones…"));
-  loadApiProfile().catch((error) => {
-    document.querySelector("#main-content").removeAttribute("aria-busy");
-    document.querySelector("#profile-name").textContent = "Perfil no disponible";
-    document.querySelector("#post-list").replaceChildren(
-      createElement("p", "empty-state", `No se pudo cargar el perfil: ${error.message}`),
-    );
-    console.error("[NewsArs API] No se pudo cargar el perfil.", error);
-  });
+  const profileQuery = new URLSearchParams(window.location.search);
+  const publicProfileRequested = profileQuery.has("id") || profileQuery.has("username") || profileQuery.has("user");
+  window.newsArsSession.whenReady()
+    .then(() => {
+      if (!publicProfileRequested && !window.newsArsSession.isAuthenticated()) return null;
+      document.querySelector("#profile-name").textContent = "Cargando perfil…";
+      document.querySelector("#post-list").replaceChildren(createElement("p", "empty-state", "Cargando publicaciones…"));
+      return loadApiProfile();
+    })
+    .catch((error) => {
+      document.querySelector("#main-content").removeAttribute("aria-busy");
+      document.querySelector("#profile-name").textContent = "Perfil no disponible";
+      document.querySelector("#post-list").replaceChildren(
+        createElement("p", "empty-state", `No se pudo cargar el perfil: ${error.message}`),
+      );
+      console.error("[NewsArs API] No se pudo cargar el perfil.", error);
+    });
 } else {
   renderProfile();
 }

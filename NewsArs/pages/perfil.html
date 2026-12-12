@@ -26,12 +26,12 @@
 
     <header class="site-header profile-site-header">
       <a class="brand" href="../index.html" aria-label="NewsArs, volver al inicio">
-        <span class="brand-mark" aria-hidden="true">N<span>.</span></span>
+        <span class="brand-mark" aria-hidden="true"></span>
         <span class="brand-name">News<span>Ars</span></span>
       </a>
       <nav class="social-nav" aria-label="Navegación principal">
         <a class="nav-link" data-nav="home" href="../index.html">Portada</a>
-        <a class="nav-link" data-nav="feed" href="feed.html">Muro</a>
+        <a class="nav-link" data-nav="feed" href="feed.html">Publicaciones</a>
         <a class="nav-link" data-nav="explore" href="explorar.html">Explorar</a>
         <a class="nav-link" data-nav="messages" href="mensajes.html">Mensajes</a>
         <a class="nav-link" data-nav="notifications" href="notificaciones.html">Notificaciones <span class="nav-count" data-notification-count hidden></span></a>
@@ -134,9 +134,17 @@
         </div>
       </section>
 
+      <section class="profile-private-notice" id="profile-private-notice" aria-live="polite" hidden>
+        <span class="private-notice-icon" aria-hidden="true">⌑</span>
+        <div>
+          <h2>Esta cuenta es privada</h2>
+          <p>Síguela para ver sus publicaciones y actividad.</p>
+        </div>
+      </section>
+
       <nav class="profile-tabs" role="tablist" aria-label="Zonas del perfil">
         <button class="profile-tab is-active" id="tab-wall" type="button" role="tab" aria-selected="true" aria-controls="panel-wall" data-profile-tab="wall">
-          <span aria-hidden="true">▤</span> Muro
+          <span aria-hidden="true">▤</span> Publicaciones
         </button>
         <button class="profile-tab" id="tab-gallery" type="button" role="tab" aria-selected="false" aria-controls="panel-gallery" tabindex="-1" data-profile-tab="gallery">
           <span aria-hidden="true">▦</span> Portafolio
@@ -154,7 +162,7 @@
           <div class="panel-heading">
             <div>
               <p class="eyebrow">NOTAS DESDE MI UNIVERSO</p>
-              <h2>Muro creativo<span class="heading-period">.</span></h2>
+              <h2>Ideas y publicaciones<span class="heading-period">.</span></h2>
             </div>
             <button class="subtle-action" type="button" data-open-dialog="new-post-dialog">Compartir una idea <span aria-hidden="true">↗</span></button>
           </div>
@@ -218,7 +226,7 @@
 
     <footer class="site-footer profile-footer">
       <a class="brand footer-brand" href="../index.html">
-        <span class="brand-mark" aria-hidden="true">N<span>.</span></span>
+        <span class="brand-mark" aria-hidden="true"></span>
         <span class="brand-name">News<span>Ars</span></span>
       </a>
       <p>Construyendo realidades, dibujando mundos.</p>
@@ -348,7 +356,7 @@
           <p class="dialog-status" id="new-post-status" aria-live="polite"></p>
           <div class="dialog-actions">
             <button class="button button-outline" type="button" data-close-dialog>Cancelar</button>
-            <button class="button button-primary" type="submit">Publicar en mi muro <span aria-hidden="true">↗</span></button>
+            <button class="button button-primary" type="submit">Publicar idea <span aria-hidden="true">↗</span></button>
           </div>
           <p class="local-only-note">La publicación y la imagen solo viven en esta vista de prueba.</p>
         </form>

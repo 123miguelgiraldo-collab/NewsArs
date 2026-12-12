@@ -5,6 +5,8 @@ const authPanels = {
   login: document.querySelector("#login-panel"),
   register: document.querySelector("#register-panel"),
 };
+const requestedAuthMode = new URLSearchParams(window.location.search).get("auth");
+let activeAuthMode = requestedAuthMode === "register" ? "register" : "login";
 
 const authSwitches = {
   login: document.querySelector("#login-switch"),
@@ -23,6 +25,7 @@ function showAuthMode(mode) {
   if (!Object.prototype.hasOwnProperty.call(authPanels, mode)) {
     return;
   }
+  activeAuthMode = mode;
 
   Object.entries(authPanels).forEach(([panelMode, panel]) => {
     const isActive = panelMode === mode;
@@ -322,6 +325,8 @@ function renderFeaturedPosts(posts, useApi) {
       const avatar = author.querySelector(".author-avatar");
       const authorName = useApi ? authorData.nombre_completo : authorData.name;
       const avatarUrl = useApi ? authorData.avatar_url : "";
+      const username = useApi ? authorData.username : authorData.handle;
+      const authorId = useApi ? authorData.id || post.id_usuario : authorData.id;
       avatar.textContent = authorName
         .split(/\s+/)
         .slice(0, 2)
@@ -334,7 +339,12 @@ function renderFeaturedPosts(posts, useApi) {
         image.alt = "";
         avatar.replaceChildren(image);
       }
-      author.replaceChildren(avatar, document.createTextNode(` ${authorName}`));
+      const profileLink = document.createElement("a");
+      profileLink.className = "featured-author-link";
+      profileLink.href = window.newsArsSession.profileUrl({ id: authorId, handle: username });
+      profileLink.setAttribute("aria-label", `Ver el perfil de ${authorName}`);
+      profileLink.append(avatar, document.createTextNode(` ${authorName}`));
+      author.replaceChildren(profileLink);
     }
 
     const reaction = article.querySelector(".reaction-button");
@@ -415,8 +425,7 @@ function renderHomeSession() {
     document.querySelector("#auth-heading").textContent = "Qué bueno tenerte de vuelta.";
   } else {
     document.querySelector(".auth-intro").textContent = "Entra a tu cuenta o encuentra tu lugar en la comunidad.";
-    document.querySelector("#auth-heading").innerHTML =
-      'Qué bueno<br>tenerte <span>por aquí.</span>';
+    showAuthMode(activeAuthMode);
   }
 }
 
@@ -426,7 +435,6 @@ if (window.newsArsSession.isApiMode()) {
   window.addEventListener("newsars:sessionchange", renderHomeSession);
 }
 
-const requestedAuthMode = new URLSearchParams(window.location.search).get("auth");
 if (requestedAuthMode === "login" || requestedAuthMode === "register") {
   showAuthMode(requestedAuthMode);
 }

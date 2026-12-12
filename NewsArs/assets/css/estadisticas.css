@@ -379,6 +379,51 @@
   white-space: nowrap;
 }
 
+:root[data-theme="light"] .statistics-page .social-card,
+:root[data-theme="light"] .stats-kpi-card,
+:root[data-theme="light"] .stats-chart-card,
+:root[data-theme="light"] .category-performance-card,
+:root[data-theme="light"] .top-post-item,
+:root[data-theme="light"] .stats-community-panel {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  box-shadow: 0 12px 34px rgba(43, 35, 61, 0.07);
+}
+
+:root[data-theme="light"] .stats-kpi-card strong,
+:root[data-theme="light"] .stats-kpi-card dd,
+:root[data-theme="light"] .category-performance-label,
+:root[data-theme="light"] .top-post-copy strong,
+:root[data-theme="light"] .chart-bucket-label,
+:root[data-theme="light"] .stats-community-metric strong {
+  color: var(--text-primary);
+}
+
+:root[data-theme="light"] .stats-kpi-card span,
+:root[data-theme="light"] .category-performance-value,
+:root[data-theme="light"] .top-post-metrics,
+:root[data-theme="light"] .top-post-copy span,
+:root[data-theme="light"] .stats-community-metric span,
+:root[data-theme="light"] .stats-source,
+:root[data-theme="light"] .stats-status {
+  color: var(--text-secondary);
+}
+
+:root[data-theme="light"] .stats-kpi-card {
+  background:
+    radial-gradient(circle at 100% 0, var(--accent-soft), transparent 38%),
+    var(--bg-surface);
+}
+
+:root[data-theme="light"] .category-performance-track {
+  background: #ebe7f1;
+}
+
+:root[data-theme="light"] .top-post-item {
+  background: var(--bg-elevated);
+  border-color: var(--border-subtle);
+}
+
 .top-post-metrics span {
   display: grid;
   gap: 2px;

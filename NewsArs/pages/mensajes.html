@@ -20,9 +20,9 @@
   <body class="social-page" data-page="messages">
     <a class="skip-link" href="#main-content">Saltar al contenido</a>
     <header class="site-header social-header">
-      <a class="brand" href="../index.html" aria-label="NewsArs, portada"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a>
+      <a class="brand" href="../index.html" aria-label="NewsArs, portada"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">News<span>Ars</span></span></a>
       <nav class="social-nav" aria-label="Navegación principal">
-        <a class="nav-link" data-nav="home" href="../index.html">Portada</a><a class="nav-link" data-nav="feed" href="feed.html">Muro</a><a class="nav-link" data-nav="explore" href="explorar.html">Explorar</a><a class="nav-link" data-nav="messages" href="mensajes.html">Mensajes</a><a class="nav-link" data-nav="notifications" href="notificaciones.html">Notificaciones <span class="nav-count" data-notification-count hidden></span></a><a class="nav-link" data-nav="profile" href="perfil.html">Perfil</a><a class="nav-link" data-nav="settings" href="configuracion.html">Ajustes</a>
+        <a class="nav-link" data-nav="home" href="../index.html">Portada</a><a class="nav-link" data-nav="feed" href="feed.html">Publicaciones</a><a class="nav-link" data-nav="explore" href="explorar.html">Explorar</a><a class="nav-link" data-nav="messages" href="mensajes.html">Mensajes</a><a class="nav-link" data-nav="notifications" href="notificaciones.html">Notificaciones <span class="nav-count" data-notification-count hidden></span></a><a class="nav-link" data-nav="profile" href="perfil.html">Perfil</a><a class="nav-link" data-nav="settings" href="configuracion.html">Ajustes</a>
       </nav>
       <a class="header-cta" href="perfil.html"><span>Mi perfil</span><span aria-hidden="true">↗</span></a>
     </header>
@@ -40,8 +40,13 @@
         </aside>
         <section class="chat-window" aria-label="Conversación seleccionada">
           <header class="chat-header">
-            <span class="mock-avatar" id="chat-avatar" aria-hidden="true">AS</span>
-            <div class="chat-header-copy"><strong id="chat-name"></strong><span id="chat-status">En línea</span></div>
+            <a class="chat-avatar-link" id="chat-avatar-link" aria-label="Ver perfil del creador">
+              <span class="mock-avatar" id="chat-avatar" aria-hidden="true">AS</span>
+            </a>
+            <div class="chat-header-copy">
+              <a class="chat-profile-link" id="chat-profile-link"><strong id="chat-name"></strong></a>
+              <span id="chat-status">En línea</span>
+            </div>
           </header>
           <div class="chat-messages" id="chat-messages" aria-live="polite"></div>
           <form class="chat-compose" id="chat-form">
@@ -53,6 +58,6 @@
       </section>
       <p class="local-demo-note">Los mensajes son de prueba y existen solo en la memoria de esta página.</p>
     </main>
-    <footer class="site-footer social-footer"><a class="brand footer-brand" href="../index.html"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a><p>Construyendo realidades, dibujando mundos.</p><a class="footer-caption" href="feed.html">Volver al muro <span aria-hidden="true">↗</span></a></footer>
+    <footer class="site-footer social-footer"><a class="brand footer-brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">News<span>Ars</span></span></a><p>Construyendo realidades, dibujando mundos.</p><a class="footer-caption" href="feed.html">Ver publicaciones <span aria-hidden="true">↗</span></a></footer>
   </body>
 </html>

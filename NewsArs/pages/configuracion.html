@@ -20,9 +20,9 @@
   <body class="social-page" data-page="settings">
     <a class="skip-link" href="#main-content">Saltar al contenido</a>
     <header class="site-header social-header">
-      <a class="brand" href="../index.html" aria-label="NewsArs, portada"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a>
+      <a class="brand" href="../index.html" aria-label="NewsArs, portada"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">News<span>Ars</span></span></a>
       <nav class="social-nav" aria-label="Navegación principal">
-        <a class="nav-link" data-nav="home" href="../index.html">Portada</a><a class="nav-link" data-nav="feed" href="feed.html">Muro</a><a class="nav-link" data-nav="explore" href="explorar.html">Explorar</a><a class="nav-link" data-nav="messages" href="mensajes.html">Mensajes</a><a class="nav-link" data-nav="notifications" href="notificaciones.html">Notificaciones <span class="nav-count" data-notification-count hidden></span></a><a class="nav-link" data-nav="profile" href="perfil.html">Perfil</a><a class="nav-link" data-nav="settings" href="configuracion.html">Ajustes</a>
+        <a class="nav-link" data-nav="home" href="../index.html">Portada</a><a class="nav-link" data-nav="feed" href="feed.html">Publicaciones</a><a class="nav-link" data-nav="explore" href="explorar.html">Explorar</a><a class="nav-link" data-nav="messages" href="mensajes.html">Mensajes</a><a class="nav-link" data-nav="notifications" href="notificaciones.html">Notificaciones <span class="nav-count" data-notification-count hidden></span></a><a class="nav-link" data-nav="profile" href="perfil.html">Perfil</a><a class="nav-link" data-nav="settings" href="configuracion.html">Ajustes</a>
       </nav>
       <a class="header-cta" href="perfil.html"><span>Mi perfil</span><span aria-hidden="true">↗</span></a>
     </header>
@@ -60,7 +60,8 @@
           <section class="social-card settings-section" id="appearance-settings">
             <h2>Interfaz y accesibilidad</h2><p class="settings-description">Ajusta el tono visual y las opciones de lectura.</p>
             <div class="setting-row"><div class="setting-copy"><strong>Tema</strong><span>Claro, oscuro o el tema del sistema.</span></div><div class="setting-control"><label class="visually-hidden" for="setting-theme">Tema</label><select class="social-select" id="setting-theme" name="themePreference"><option value="system">Sistema</option><option value="claro">Claro</option><option value="oscuro">Oscuro</option></select></div></div>
-            <div class="setting-row"><div class="setting-copy"><strong>Acento de color</strong><span>Violeta, azul o naranja.</span></div><div class="accent-options" role="group" aria-label="Color de acento"><button class="accent-option accent-violet" type="button" data-accent="violet" aria-label="Violeta"></button><button class="accent-option accent-blue" type="button" data-accent="blue" aria-label="Azul"></button><button class="accent-option accent-orange" type="button" data-accent="orange" aria-label="Naranja"></button></div></div>
+            <div class="setting-row"><div class="setting-copy"><strong>Acento rápido</strong><span>Atajos que sincronizan la posición del espectro.</span></div><div class="accent-options" role="group" aria-label="Atajos de color"><button class="accent-option accent-violet" type="button" data-accent="violet" aria-label="Violeta"></button><button class="accent-option accent-blue" type="button" data-accent="blue" aria-label="Azul"></button><button class="accent-option accent-orange" type="button" data-accent="orange" aria-label="Naranja"></button></div></div>
+            <div class="setting-row accent-spectrum-row"><div class="setting-copy"><strong>Espectro de color</strong><span>Arrastra el apuntador para elegir cualquier tono.</span></div><div class="accent-spectrum-control"><input id="accent-spectrum" name="accentSpectrum" type="range" min="0" max="360" value="270" aria-label="Tono de color"><output id="accent-spectrum-output" for="accent-spectrum">270°</output></div></div>
             <div class="setting-row"><div class="setting-copy"><strong>Movimiento reducido</strong><span>Limitar transiciones y animaciones.</span></div><label class="switch-control"><input name="reduceMotion" type="checkbox"><span></span><span class="visually-hidden">Movimiento reducido</span></label></div>
             <div class="setting-row"><div class="setting-copy"><strong>Contraste reforzado</strong><span>Marcar bordes y textos con más contraste.</span></div><label class="switch-control"><input name="highContrast" type="checkbox"><span></span><span class="visually-hidden">Contraste reforzado</span></label></div>
             <div class="setting-row"><div class="setting-copy"><strong>Vista compacta</strong><span>Reducir el espacio entre elementos del muro.</span></div><label class="switch-control"><input name="compactMode" type="checkbox"><span></span><span class="visually-hidden">Vista compacta</span></label></div>
@@ -70,6 +71,6 @@
         </form>
       </div>
     </main>
-    <footer class="site-footer social-footer"><a class="brand footer-brand" href="../index.html"><span class="brand-mark" aria-hidden="true">N<span>.</span></span><span class="brand-name">News<span>Ars</span></span></a><p>Construyendo realidades, dibujando mundos.</p><a class="footer-caption" href="../index.html">Portada <span aria-hidden="true">↗</span></a></footer>
+    <footer class="site-footer social-footer"><a class="brand footer-brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">News<span>Ars</span></span></a><p>Construyendo realidades, dibujando mundos.</p><a class="footer-caption" href="../index.html">Portada <span aria-hidden="true">↗</span></a></footer>
   </body>
 </html>

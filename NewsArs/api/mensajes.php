@@ -26,7 +26,8 @@ if ($method === 'GET') {
                 ->execute(['other' => $otherId, 'me' => (int) $user['id']]);
             $query = $pdo->prepare(
                 'SELECT m.id_mensaje, m.id_emisor, m.id_receptor, m.contenido, m.leido, m.creado_en, '
-                . 'u.nombre_completo AS nombre_emisor, u.username AS username_emisor '
+                . 'u.id_usuario AS id_emisor_usuario, u.nombre_completo AS nombre_emisor, '
+                . 'u.username AS username_emisor, u.avatar_url AS avatar_emisor '
                 . 'FROM mensajes m JOIN usuarios u ON u.id_usuario = m.id_emisor '
                 . 'WHERE (m.id_emisor = :me_sent AND m.id_receptor = :other_received) '
                 . 'OR (m.id_emisor = :other_sent AND m.id_receptor = :me_received) ORDER BY m.creado_en ASC, m.id_mensaje ASC'
@@ -46,8 +47,10 @@ if ($method === 'GET') {
                     'leido' => (bool) $row['leido'],
                     'creado_en' => (string) $row['creado_en'],
                     'autor' => [
+                        'id' => (int) $row['id_emisor_usuario'],
                         'nombre_completo' => (string) $row['nombre_emisor'],
                         'username' => (string) $row['username_emisor'],
+                        'avatar_url' => (string) ($row['avatar_emisor'] ?? ''),
                     ],
                 ];
             }, $query->fetchAll());

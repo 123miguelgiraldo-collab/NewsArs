@@ -17,10 +17,9 @@
   settings.showOnlineStatus = settings.showOnlineStatus !== false;
 
   function applyAppearance() {
-    const accent = colors[selectedAccent] || colors.violet;
-    document.documentElement.style.setProperty("--social-purple", accent);
-    document.documentElement.style.setProperty("--purple-bright", accent);
-    document.documentElement.style.setProperty("--profile-accent", accent);
+    if (window.newsArsTheme) {
+      window.newsArsTheme.applyAccent(selectedAccent, true);
+    }
     document.body.classList.toggle("force-reduced-motion", settings.reduceMotion);
     document.body.classList.toggle("high-contrast-mode", settings.highContrast);
     document.body.classList.toggle("compact-mode", settings.compactMode);
@@ -39,8 +38,38 @@
       form.elements.namedItem(key).checked = settings[key];
     });
     form.elements.namedItem("themePreference").value = selectedTheme;
-    selectedAccent = settings.accent;
+    const currentAccent = window.newsArsTheme?.getAccent?.() || selectedAccent;
+    if (currentAccent === "custom") selectedAccent = "custom";
+    const hueInput = document.querySelector("#accent-spectrum");
+    if (hueInput) {
+      let savedHue = 270;
+      try {
+        savedHue = Number(localStorage.getItem("newsars-accent-hue")) || 270;
+      } catch (error) {}
+      hueInput.value = String(savedHue);
+      document.querySelector("#accent-spectrum-output").textContent = `${savedHue}°`;
+      document.documentElement.style.setProperty("--custom-hue", String(savedHue));
+    }
+    if (window.newsArsTheme?.getAccent?.() !== "custom") {
+      selectedAccent = settings.accent;
+    }
     applyAppearance();
+  }
+
+  const spectrumInput = document.querySelector("#accent-spectrum");
+  if (spectrumInput) {
+    spectrumInput.addEventListener("input", (event) => {
+      const hue = Number(event.currentTarget.value);
+      selectedAccent = "custom";
+      settings.accent = "custom";
+      document.querySelector("#accent-spectrum-output").textContent = `${hue}°`;
+      if (window.newsArsTheme) {
+        window.newsArsTheme.applyCustomAccent(hue, true);
+      }
+      document.querySelectorAll("[data-accent]").forEach((button) => {
+        button.setAttribute("aria-pressed", "false");
+      });
+    });
   }
 
   form.elements.namedItem("themePreference").addEventListener("change", (event) => {
@@ -55,6 +84,13 @@
     button.addEventListener("click", () => {
       selectedAccent = button.dataset.accent;
       settings.accent = selectedAccent;
+      const quickHue = { violet: 270, blue: 210, orange: 25 }[selectedAccent];
+      const hueInput = document.querySelector("#accent-spectrum");
+      if (hueInput && quickHue !== undefined) {
+        hueInput.value = String(quickHue);
+        document.querySelector("#accent-spectrum-output").textContent = `${quickHue}°`;
+        document.documentElement.style.setProperty("--custom-hue", String(quickHue));
+      }
       applyAppearance();
       window.showNewsArsToast("Acento visual actualizado temporalmente.");
     });
@@ -93,14 +129,18 @@
           csrf: true,
           body: preferences,
         });
+        const profileFields = {
+          nombre_completo: form.elements.namedItem("displayName").value.trim(),
+          perfil_privado: profileVisibility === "private",
+        };
+        if (selectedAccent !== "custom") {
+          profileFields.color_acento =
+            { violet: "morado", blue: "azul", orange: "naranja" }[selectedAccent] || "morado";
+        }
         const profileResult = await window.newsArsSession.apiRequest("perfil.php", {
           method: "POST",
           csrf: true,
-          body: {
-            nombre_completo: form.elements.namedItem("displayName").value.trim(),
-            perfil_privado: profileVisibility === "private",
-            color_acento: { violet: "morado", blue: "azul", orange: "naranja" }[selectedAccent] || "morado",
-          },
+          body: profileFields,
         });
         if (profileResult.user) {
           window.newsArsSession.updateUser({
@@ -155,10 +195,15 @@
     form.querySelectorAll("input, select, button").forEach((control) => {
       control.disabled = true;
     });
-    Promise.all([
-      window.newsArsSession.apiRequest("configuracion.php", {}),
-      window.newsArsSession.apiRequest("perfil.php", {}),
-    ]).then(([settingsResult, profileResult]) => {
+    window.newsArsSession.whenReady().then(() => {
+      if (!window.newsArsSession.isAuthenticated()) return null;
+      return Promise.all([
+        window.newsArsSession.apiRequest("configuracion.php", {}),
+        window.newsArsSession.apiRequest("perfil.php", {}),
+      ]);
+    }).then((results) => {
+      if (!results) return;
+      const [settingsResult, profileResult] = results;
       const saved = settingsResult.configuracion;
       const profile = profileResult.perfil;
       settings.displayName = profile.nombre_completo;
@@ -169,7 +214,10 @@
       settings.reduceMotion = saved.reducir_animaciones;
       settings.showOnlineStatus = saved.mostrar_estado_linea;
       settings.profileVisibility = profile.perfil_privado ? "private" : "community";
-      settings.accent = { morado: "violet", azul: "blue", naranja: "orange" }[profile.color_acento] || "violet";
+      const localAccent = window.newsArsTheme?.getAccent?.();
+      settings.accent = localAccent === "custom"
+        ? "custom"
+        : ({ morado: "violet", azul: "blue", naranja: "orange" }[profile.color_acento] || "violet");
       settings.themePreference = saved.tema === "claro" ? "claro" : saved.tema === "oscuro" ? "oscuro" : "system";
       selectedTheme = settings.themePreference;
       loadSettings();

@@ -159,6 +159,7 @@
   }
 
   async function loadStatistics() {
+    if (apiMode && !window.newsArsSession.isAuthenticated()) return;
     const requestId = ++latestRequest;
     const status = document.querySelector("#stats-status");
     const source = document.querySelector("#stats-source");

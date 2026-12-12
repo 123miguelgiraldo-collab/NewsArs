@@ -2,8 +2,67 @@
 
 (function () {
   const STORAGE_KEY = "newsars-theme";
+  const ACCENT_STORAGE_KEY = "newsars-accent";
+  const CUSTOM_HUE_STORAGE_KEY = "newsars-accent-hue";
   const VALID_PREFERENCES = new Set(["system", "claro", "oscuro"]);
   const systemQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  const accents = {
+    violet: "violet",
+    morado: "violet",
+    blue: "blue",
+    azul: "blue",
+    orange: "orange",
+    naranja: "orange",
+    custom: "custom",
+  };
+  let activeAccent = "violet";
+
+  function applyCustomAccent(hue, persist) {
+    const normalizedHue = Math.max(0, Math.min(360, Number(hue) || 270));
+    document.documentElement.setAttribute("data-accent", "custom");
+    document.documentElement.style.setProperty("--custom-hue", String(normalizedHue));
+    activeAccent = "custom";
+    if (persist) {
+      try {
+        localStorage.setItem(ACCENT_STORAGE_KEY, "custom");
+        localStorage.setItem(CUSTOM_HUE_STORAGE_KEY, String(normalizedHue));
+      } catch (error) {}
+    }
+    window.dispatchEvent(new CustomEvent("newsars:accentchange", {
+      detail: { accent: "custom", hue: normalizedHue },
+    }));
+  }
+
+  function readAccent() {
+    try {
+      const saved = localStorage.getItem(ACCENT_STORAGE_KEY);
+      if (accents[saved]) return accents[saved];
+    } catch (error) {}
+    return "violet";
+  }
+
+  function applyAccent(accent, persist) {
+    if (accent === "custom") {
+      let hue = 270;
+      try {
+        hue = Number(localStorage.getItem(CUSTOM_HUE_STORAGE_KEY)) || 270;
+      } catch (error) {}
+      applyCustomAccent(hue, persist);
+      return "custom";
+    }
+    const normalized = accents[accent] || "violet";
+    activeAccent = normalized;
+    document.documentElement.setAttribute("data-accent", normalized);
+    if (persist) {
+      try {
+        localStorage.setItem(ACCENT_STORAGE_KEY, normalized);
+      } catch (error) {}
+    }
+    window.dispatchEvent(new CustomEvent("newsars:accentchange", {
+      detail: { accent: normalized },
+    }));
+    return normalized;
+  }
 
   function readPreference() {
     try {
@@ -52,6 +111,7 @@
 
   const initialPreference = readPreference();
   applyTheme(initialPreference, false);
+  applyAccent(readAccent(), false);
 
   systemQuery.addEventListener?.("change", () => {
     if (readPreference() === "system") applyTheme("system", false);
@@ -61,6 +121,9 @@
     apply: (preference) => applyTheme(preference, true),
     getPreference: readPreference,
     getResolvedTheme: () => document.documentElement.dataset.theme || resolveTheme(readPreference()),
+    applyAccent,
+    applyCustomAccent,
+    getAccent: () => activeAccent,
   };
 
   window.addEventListener("newsars:sessionchange", (event) => {

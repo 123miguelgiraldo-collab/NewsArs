@@ -34,6 +34,8 @@ if ($method === 'GET') {
             'privacy_owner_id' => $viewer === null ? 0 : (int) $viewer['id'],
             'privacy_viewer_id' => $viewer === null ? 0 : (int) $viewer['id'],
             'following_viewer_id' => $viewer === null ? 0 : (int) $viewer['id'],
+            'comment_owner_id' => $viewer === null ? 0 : (int) $viewer['id'],
+            'comment_viewer_id' => $viewer === null ? 0 : (int) $viewer['id'],
         ];
         $conditions[] = '(u.perfil_privado = 0 OR u.id_usuario = :privacy_owner_id OR EXISTS ('
             . 'SELECT 1 FROM seguidores sf WHERE sf.id_seguidor = :privacy_viewer_id '
@@ -63,7 +65,10 @@ if ($method === 'GET') {
             'SELECT p.id_publicacion, p.id_usuario, p.titulo, p.contenido, p.categoria, p.imagen_url, '
             . 'p.es_fijada, p.creado_en, u.nombre_completo, u.username, u.rol_creativo, u.avatar_url, u.color_acento, '
             . '(SELECT COUNT(*) FROM reacciones r WHERE r.id_publicacion = p.id_publicacion) AS total_reacciones, '
-            . '(SELECT COUNT(*) FROM comentarios c WHERE c.id_publicacion = p.id_publicacion) AS total_comentarios, '
+            . '(SELECT COUNT(*) FROM comentarios c JOIN usuarios cu ON cu.id_usuario = c.id_usuario '
+            . 'WHERE c.id_publicacion = p.id_publicacion AND (cu.perfil_privado = 0 '
+            . 'OR cu.id_usuario = :comment_owner_id OR EXISTS (SELECT 1 FROM seguidores sc '
+            . 'WHERE sc.id_seguidor = :comment_viewer_id AND sc.id_seguido = cu.id_usuario))) AS total_comentarios, '
             . '(SELECT COUNT(*) FROM seguidores sf WHERE sf.id_seguidor = :following_viewer_id '
             . 'AND sf.id_seguido = p.id_usuario) AS seguido_por_viewer, '
             . 'r.tipo AS mi_reaccion, g.coleccion AS mi_coleccion '
@@ -92,20 +97,26 @@ if ($method === 'GET') {
             }
             $commentQuery = $pdo->prepare(
                 'SELECT c.id_publicacion, c.id_comentario, c.contenido, c.creado_en, '
-                . 'u.nombre_completo, u.username FROM comentarios c '
+                . 'u.id_usuario, u.nombre_completo, u.username, u.avatar_url FROM comentarios c '
                 . 'JOIN usuarios u ON u.id_usuario = c.id_usuario '
                 . 'WHERE c.id_publicacion IN (' . $placeholders . ') '
+                . 'AND (u.perfil_privado = 0 OR u.id_usuario = ? OR EXISTS ('
+                . 'SELECT 1 FROM seguidores sc WHERE sc.id_seguidor = ? '
+                . 'AND sc.id_seguido = u.id_usuario)) '
                 . 'ORDER BY c.creado_en DESC, c.id_comentario DESC LIMIT 500'
             );
-            $commentQuery->execute($ids);
+            $viewerId = $viewer === null ? 0 : (int) $viewer['id'];
+            $commentQuery->execute(array_merge($ids, [$viewerId, $viewerId]));
             foreach ($commentQuery->fetchAll() as $commentRow) {
                 $commentsByPost[(int) $commentRow['id_publicacion']][] = [
                     'id' => (int) $commentRow['id_comentario'],
                     'contenido' => (string) $commentRow['contenido'],
                     'creado_en' => (string) $commentRow['creado_en'],
                     'autor' => [
+                        'id' => (int) $commentRow['id_usuario'],
                         'nombre_completo' => (string) $commentRow['nombre_completo'],
                         'username' => (string) $commentRow['username'],
+                        'avatar_url' => (string) ($commentRow['avatar_url'] ?? ''),
                     ],
                 ];
             }
@@ -150,8 +161,8 @@ if ($method === 'GET') {
     }
 }
 
-newsars_require_csrf();
 $user = newsars_require_auth();
+newsars_require_csrf();
 $input = newsars_read_json();
 $action = (string) ($input['accion'] ?? $input['action'] ?? 'crear');
 
@@ -277,9 +288,10 @@ try {
         'es_fijada' => false,
         'creado_en' => date('Y-m-d H:i:s'),
         'autor' => [
+            'id' => (int) $user['id'],
             'nombre_completo' => (string) ($user['name'] ?? ''),
             'username' => (string) ($user['handle'] ?? ''),
-            'avatar_url' => '',
+            'avatar_url' => (string) ($user['avatarUrl'] ?? ''),
             'color_acento' => (string) ($user['color'] ?? 'morado'),
         ],
         'etiquetas' => array_values($cleanTags),

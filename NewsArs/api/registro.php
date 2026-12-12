@@ -15,7 +15,7 @@ if (!is_string($nameValue) || !is_string($emailValue) || !is_string($password)) 
 }
 
 $name = trim($nameValue);
-$email = trim($emailValue);
+$email = strtolower(trim($emailValue));
 $nameLength = preg_match_all('/./us', $name, $unusedMatches);
 
 if ($nameLength === false || $nameLength < 2 || $nameLength > 100) {
@@ -30,6 +30,11 @@ if (strlen($password) < 8 || strlen($password) > 72) {
 
 try {
     $pdo = newsars_db();
+    $existingEmail = $pdo->prepare('SELECT id_usuario FROM usuarios WHERE correo = :email LIMIT 1');
+    $existingEmail->execute(['email' => $email]);
+    if ($existingEmail->fetchColumn() !== false) {
+        newsars_json_response(['ok' => false, 'error' => 'Ya existe una cuenta con ese correo electrónico.'], 409);
+    }
     $asciiName = function_exists('iconv')
         ? iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name)
         : $name;
@@ -73,7 +78,7 @@ try {
     $insertSettings->execute(['user_id' => $userId]);
 
     $selectUser = $pdo->prepare(
-        'SELECT id_usuario, nombre_completo, username, correo, rol_creativo, color_acento '
+        'SELECT id_usuario, nombre_completo, username, correo, rol_creativo, color_acento, avatar_url '
         . 'FROM usuarios WHERE id_usuario = :user_id'
     );
     $selectUser->execute(['user_id' => $userId]);

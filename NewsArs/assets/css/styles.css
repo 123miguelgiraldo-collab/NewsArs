@@ -90,9 +90,9 @@ main,
   height: 35px;
   display: grid;
   place-content: center;
-  border: 1px solid rgba(182, 151, 255, 0.43);
-  border-radius: 11px;
-  background: var(--brand-primary) url("../img/favicon.svg") center/72% no-repeat;
+  border: 1px solid var(--brand-subtle);
+  border-radius: 50%;
+  background: var(--brand-primary) url("../img/favicon.svg") center/104% no-repeat;
   color: var(--text);
   font-family: var(--font-display);
   font-size: 0;
@@ -135,19 +135,19 @@ main,
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  color: #e7e2f1;
+  color: var(--text-primary);
   font-size: 12px;
   font-weight: 600;
   transition: border-color 180ms ease, background 180ms ease;
 }
 
 .header-cta:hover {
-  border-color: rgba(182, 151, 255, 0.5);
-  background: rgba(182, 151, 255, 0.07);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
 }
 
 .header-cta span:last-child {
-  color: var(--purple-bright);
+  color: var(--accent-primary);
   font-size: 16px;
 }
 
@@ -167,7 +167,7 @@ main,
 
 .eyebrow {
   margin: 0 0 13px;
-  color: #b5a2e8;
+  color: var(--accent-primary);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.55px;
@@ -242,15 +242,15 @@ h3 {
 }
 
 .button-primary {
-  background: linear-gradient(105deg, #9274e0, #7861ca);
-  box-shadow: 0 7px 22px rgba(119, 89, 205, 0.18);
-  color: #fff;
+  background: var(--brand-primary);
+  box-shadow: 0 7px 22px var(--brand-subtle);
+  color: var(--text-on-brand);
 }
 
 .button-primary:hover,
 .button-submit:hover {
-  background: linear-gradient(105deg, #a487f0, #8870dc);
-  box-shadow: 0 9px 24px rgba(119, 89, 205, 0.3);
+  background: var(--brand-hover);
+  box-shadow: 0 9px 24px var(--brand-subtle);
 }
 
 .button-primary span {
@@ -258,13 +258,13 @@ h3 {
 }
 
 .text-link {
-  color: #d3cedb;
+  color: var(--text-secondary);
   font-size: 11px;
 }
 
 .text-link span {
   padding-left: 4px;
-  color: var(--purple-bright);
+  color: var(--accent-primary);
 }
 
 .community-proof {
@@ -482,7 +482,7 @@ h3 {
 
 .all-posts-link {
   padding-bottom: 4px;
-  color: #c6c0d0;
+  color: var(--text-secondary);
   font-size: 10px;
   white-space: nowrap;
 }
@@ -1390,4 +1390,140 @@ h3 {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+:root[data-theme="light"] .feature-card,
+:root[data-theme="light"] .small-card,
+:root[data-theme="light"] .community-note,
+:root[data-theme="light"] .auth-card,
+:root[data-theme="light"] .site-header,
+:root[data-theme="light"] .site-footer {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+}
+
+:root[data-theme="light"] .nav-link,
+:root[data-theme="light"] .text-link,
+:root[data-theme="light"] .all-posts-link,
+:root[data-theme="light"] .field-hint,
+:root[data-theme="light"] .community-proof p,
+:root[data-theme="light"] .auth-intro,
+:root[data-theme="light"] .intro-description {
+  color: var(--text-secondary);
+}
+
+:root[data-theme="light"] .nav-link-active,
+:root[data-theme="light"] .nav-link:hover,
+:root[data-theme="light"] .text-link:hover,
+:root[data-theme="light"] .all-posts-link:hover {
+  color: var(--text-primary);
+}
+
+:root[data-theme="light"] .header-cta {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+:root[data-theme="light"] .button-primary,
+:root[data-theme="light"] .button-submit,
+:root[data-theme="light"] .social-button-primary {
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .site-header {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border-subtle);
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
+  box-shadow: 0 12px 32px rgba(43, 35, 61, 0.08);
+  backdrop-filter: blur(14px);
+}
+
+:root[data-theme="light"] .feature-card,
+:root[data-theme="light"] .small-card,
+:root[data-theme="light"] .auth-card,
+:root[data-theme="light"] .community-note {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  box-shadow: 0 14px 38px rgba(43, 35, 61, 0.08);
+}
+
+:root[data-theme="light"] .feature-card:hover,
+:root[data-theme="light"] .small-card:hover {
+  border-color: var(--accent-line);
+  box-shadow: 0 18px 44px rgba(43, 35, 61, 0.12);
+}
+
+:root[data-theme="light"] .post-content h3,
+:root[data-theme="light"] .small-card h3,
+:root[data-theme="light"] .author,
+:root[data-theme="light"] .community-proof strong {
+  color: var(--text-primary);
+}
+
+:root[data-theme="light"] .post-content > p,
+:root[data-theme="light"] .small-card-content > p,
+:root[data-theme="light"] .community-proof p,
+:root[data-theme="light"] .home-feed-status,
+:root[data-theme="light"] .post-meta,
+:root[data-theme="light"] .reaction-button {
+  color: var(--text-secondary);
+}
+
+:root[data-theme="light"] .field input,
+:root[data-theme="light"] .field input::placeholder,
+:root[data-theme="light"] .password-input input {
+  color: var(--text-primary);
+}
+
+:root[data-theme="light"] .field input {
+  background: var(--bg-subtle);
+  border-color: var(--border-subtle);
+}
+
+:root[data-theme="light"] .category-purple {
+  color: #7048ba;
+  background: #f0ebfa;
+}
+
+:root[data-theme="light"] .category-orange {
+  color: #9a5530;
+  background: #fff1e8;
+}
+
+:root[data-theme="light"] .category-blue {
+  color: #3f6cb3;
+  background: #edf5ff;
+}
+
+:root[data-theme="light"] body {
+  background: var(--bg-page);
+}
+
+:root[data-theme="light"] .intro-art,
+:root[data-theme="light"] .feature-art,
+:root[data-theme="light"] .small-card-art {
+  border: 1px solid rgba(112, 72, 186, 0.12);
+  box-shadow: inset 0 0 38px rgba(43, 35, 61, 0.08);
+  border-radius: 16px;
+}
+
+:root[data-theme="light"] .feature-card {
+  border-radius: var(--radius-card);
+}
+
+:root[data-theme="light"] .art-label {
+  background: rgba(255, 255, 255, 0.92);
+  color: #7048ba;
+  border-color: rgba(112, 72, 186, 0.18);
+  box-shadow: 0 6px 18px rgba(43, 35, 61, 0.08);
+}
+
+:root[data-theme="light"] .community-proof strong,
+:root[data-theme="light"] .community-note strong,
+:root[data-theme="light"] .auth-card h2,
+:root[data-theme="light"] .section-heading h2,
+:root[data-theme="light"] .intro h1 {
+  color: var(--text-primary);
 }

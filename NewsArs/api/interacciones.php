@@ -61,8 +61,8 @@ function newsars_notify_publication_owner(
 }
 
 newsars_require_method('POST');
-newsars_require_csrf();
 $user = newsars_require_auth();
+newsars_require_csrf();
 $input = newsars_read_json();
 $action = (string) ($input['accion'] ?? $input['action'] ?? '');
 

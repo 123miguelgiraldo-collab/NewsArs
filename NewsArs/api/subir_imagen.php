@@ -4,8 +4,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/common.php';
 
 newsars_require_method('POST');
-newsars_require_csrf();
 $user = newsars_require_auth();
+newsars_require_csrf();
 
 $maxBytes = 5 * 1024 * 1024;
 $contentLength = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);

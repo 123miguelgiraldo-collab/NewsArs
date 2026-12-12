@@ -87,6 +87,9 @@
       shares: 0,
       comments: (post.comentarios || []).map((comment) => ({
         author: comment.autor?.nombre_completo || "Creador",
+        authorId: Number(comment.autor?.id) || null,
+        authorHandle: comment.autor?.username || "",
+        avatarUrl: comment.autor?.avatar_url || "",
         text: comment.contenido,
       })),
     };
@@ -119,7 +122,25 @@
 
   function renderComment(comment) {
     const item = make("li", "feed-comment");
-    item.append(make("strong", "", comment.author));
+    const knownCreator = mockData.creators.find((creator) => creator.name === comment.author);
+    const author = make("a", "feed-comment-author", "");
+    if (comment.authorHandle || comment.authorId || knownCreator?.handle) {
+      author.href = window.newsArsSession.profileUrl({
+        id: comment.authorId,
+        handle: comment.authorHandle || knownCreator?.handle,
+      });
+    } else {
+      author.removeAttribute("href");
+    }
+    const avatar = make("span", "feed-comment-avatar", comment.author.split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase());
+    if (comment.avatarUrl) {
+      const image = make("img");
+      image.src = window.newsArsSession.assetUrl(comment.avatarUrl);
+      image.alt = "";
+      avatar.replaceChildren(image);
+    }
+    author.append(avatar, make("strong", "", comment.author));
+    item.append(author);
     item.append(document.createTextNode(comment.text));
     return item;
   }
@@ -138,12 +159,17 @@
       image.alt = "";
       avatar.replaceChildren(image);
     }
-    const author = make("div", "feed-author");
+    const author = make("a", "feed-author feed-author-link");
+    author.href = window.newsArsSession.profileUrl({ id: post.author.userId, handle: post.author.handle });
     author.append(make("strong", "", post.author.name));
     author.append(make("span", "", `@${post.author.handle} · ${post.author.role}`));
     const typeLabels = { news: "Noticia", art: "Arte", project: "Proyecto", devlog: "DevLog" };
     const label = make("span", `post-type-label post-type-${post.type}`, typeLabels[post.type] || "Publicación");
-    header.append(avatar, author, label);
+    const authorIdentity = make("a", "feed-author-avatar-link");
+    authorIdentity.href = window.newsArsSession.profileUrl({ id: post.author.userId, handle: post.author.handle });
+    authorIdentity.setAttribute("aria-label", `Ver el perfil de ${post.author.name}`);
+    authorIdentity.append(avatar);
+    header.append(authorIdentity, author, label);
     article.append(header);
 
     const copy = make("div", "feed-post-copy");
@@ -296,6 +322,9 @@
           });
           post.comments.push({
             author: result.comentario.autor.nombre_completo,
+            authorId: Number(result.comentario.autor.id) || null,
+            authorHandle: result.comentario.autor.username || "",
+            avatarUrl: result.comentario.autor.avatar_url || "",
             text: result.comentario.contenido,
           });
           post.commentCount = (post.commentCount ?? post.comments.length - 1) + 1;
@@ -308,7 +337,14 @@
         }
         return;
       }
-      post.comments.push({ author: window.newsArsSession.getUser()?.name || mockData.currentUser.name, text });
+      const currentUser = window.newsArsSession.getUser() || mockData.currentUser;
+      post.comments.push({
+        author: currentUser.name,
+        authorId: currentUser.id,
+        authorHandle: currentUser.handle,
+        avatarUrl: currentUser.avatarUrl || "",
+        text,
+      });
       post.commentCount = post.comments.length;
       window.newsArsSession.record("Comentario", {
         postId: post.id,
@@ -383,6 +419,7 @@
         role: post.author.role,
         initials: post.author.initials,
         color: post.author.color,
+        avatarUrl: post.author.avatarUrl || "",
         followed: post.author.followed,
       }])).values())
         .filter((creator) => creator.id !== currentUserId
@@ -396,8 +433,18 @@
       const row = make("div", "creator-row");
       const avatar = make("span", "mock-avatar", creator.initials);
       avatar.style.background = `linear-gradient(140deg, ${creator.color}, #433767)`;
-      const copy = make("div", "creator-row-copy");
+      if (creator.avatarUrl) {
+        const image = make("img");
+        image.src = window.newsArsSession.assetUrl(creator.avatarUrl);
+        image.alt = "";
+        avatar.replaceChildren(image);
+      }
+      const profileLink = make("a", "creator-profile-link");
+      profileLink.href = window.newsArsSession.profileUrl({ id: creator.id, handle: creator.handle });
+      profileLink.setAttribute("aria-label", `Ver el perfil de ${creator.name}`);
+      const copy = make("span", "creator-row-copy");
       copy.append(make("strong", "", creator.name), make("span", "", creator.role));
+      profileLink.append(avatar, copy);
       const follow = make("button", "creator-follow", creator.followed ? "Siguiendo" : "Seguir");
       follow.type = "button";
       follow.setAttribute("aria-pressed", String(creator.followed));
@@ -431,7 +478,7 @@
         renderCreators();
         window.showNewsArsToast(creator.followed ? `Ahora sigues a ${creator.name}.` : `Dejaste de seguir a ${creator.name}.`);
       });
-      row.append(avatar, copy, follow);
+      row.append(profileLink, follow);
       list.append(row);
     });
     if (!creators.length) {
@@ -588,8 +635,18 @@
     const initials = user?.initials || "✳";
     document.querySelector("#sidebar-name").textContent = name;
     document.querySelector("#sidebar-handle").textContent = handle;
-    document.querySelector("#sidebar-avatar").textContent = initials;
-    document.querySelector("#feed-current-avatar").textContent = initials;
+    const sidebarAvatar = document.querySelector("#sidebar-avatar");
+    const feedAvatar = document.querySelector("#feed-current-avatar");
+    [sidebarAvatar, feedAvatar].forEach((avatar) => {
+      avatar.replaceChildren();
+      avatar.textContent = initials;
+      if (user?.avatarUrl) {
+        const image = document.createElement("img");
+        image.src = window.newsArsSession.assetUrl(user.avatarUrl);
+        image.alt = "";
+        avatar.replaceChildren(image);
+      }
+    });
   }
 
   const initialFilter = ["all", "news", "art", "project", "devlog"].includes(activeFilter) ? activeFilter : "all";
