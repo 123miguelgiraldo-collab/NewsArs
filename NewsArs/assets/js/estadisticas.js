@@ -12,6 +12,9 @@
     arte: "Arte / Ilustración",
     proyecto: "Proyectos",
     devlog: "DevLogs",
+    texto: "Textos",
+    historia: "Historias",
+    comic: "Mini cómics",
   };
   let activeRange = "30d";
   let activeCategory = "all";

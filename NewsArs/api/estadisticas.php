@@ -8,7 +8,7 @@ $user = newsars_require_auth();
 
 $rangeValue = $_GET['rango'] ?? '30d';
 $categoryValue = $_GET['categoria'] ?? 'all';
-$allowedCategories = ['noticia', 'arte', 'proyecto', 'devlog'];
+$allowedCategories = ['noticia', 'arte', 'proyecto', 'devlog', 'texto', 'historia', 'comic'];
 if (!is_string($rangeValue) || !in_array($rangeValue, ['7d', '30d', 'all'], true)) {
     newsars_json_response(['ok' => false, 'error' => 'El periodo indicado no es válido.'], 422);
 }

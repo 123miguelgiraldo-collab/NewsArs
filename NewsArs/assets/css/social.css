@@ -482,6 +482,24 @@
   color: #a9d2ff;
 }
 
+.post-type-text {
+  border-color: rgba(121, 185, 255, 0.2);
+  background: rgba(121, 185, 255, 0.08);
+  color: #a9d2ff;
+}
+
+.post-type-story {
+  border-color: rgba(184, 156, 255, 0.22);
+  background: rgba(184, 156, 255, 0.09);
+  color: #d3c3ff;
+}
+
+.post-type-comic {
+  border-color: rgba(255, 173, 118, 0.22);
+  background: rgba(255, 173, 118, 0.08);
+  color: #ffc294;
+}
+
 .feed-post-art,
 .explore-art {
   height: 197px;
@@ -576,6 +594,10 @@
   font-size: 10px;
   line-height: 1.7;
   white-space: pre-line;
+}
+
+.feed-post-longform {
+  overflow-wrap: anywhere;
 }
 
 .feed-tags {
@@ -1241,6 +1263,7 @@
   background: transparent;
   color: inherit;
   cursor: pointer;
+  font: inherit;
   text-align: left;
   transition: background 150ms ease;
 }
@@ -1299,6 +1322,13 @@
   background: rgba(184, 156, 255, 0.08);
 }
 
+.conversation-item:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
+
 .conversation-item .mock-avatar {
   position: relative;
 }
@@ -1323,6 +1353,7 @@
 
 .conversation-preview .conversation-profile-name {
   color: var(--social-text);
+  margin: 0;
 }
 
 .conversation-preview span {

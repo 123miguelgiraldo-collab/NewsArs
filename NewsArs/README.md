@@ -130,6 +130,9 @@ MariaDB/MySQL localmente:
    `BD_NewsArs/migrate_add_tema.sql`. Las instalaciones nuevas ya crean la
    columna `tema` al importar `newsars.sql`.
 
+   Para habilitar las categorías de texto, historias y mini cómics en una base
+   existente, importa también `BD_NewsArs/migrate_tipos_publicacion.sql`.
+
 `NewsArs/config/conexion.php` lee `NEWSARS_DB_HOST`, `NEWSARS_DB_NAME`,
 `NEWSARS_DB_USER` y `NEWSARS_DB_PASSWORD` cuando están definidos. Por defecto
 usa `127.0.0.1` y `newsars_db`; al acceder localmente por `localhost` o

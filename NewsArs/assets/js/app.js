@@ -263,6 +263,9 @@ function renderFeaturedPosts(posts, useApi) {
     arte: { label: "ARTE", className: "category-purple" },
     proyecto: { label: "PROYECTO", className: "category-orange" },
     devlog: { label: "DEVLOG", className: "category-purple" },
+    texto: { label: "TEXTO", className: "category-blue" },
+    historia: { label: "HISTORIA", className: "category-purple" },
+    comic: { label: "MINI CÓMIC", className: "category-orange" },
   };
 
   articles.forEach((article) => {

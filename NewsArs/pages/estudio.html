@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0f0d18">
     <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="../assets/img/favicon.ico" sizes="32x32">
-    <meta name="description" content="Editor creativo multipágina NewsArs para componer, dibujar y editar ideas.">
+    <meta name="description" content="Estudio creativo NewsArs para escribir historias, diseñar publicaciones y dibujar mini cómics.">
     <title>Estudio creativo — NewsArs</title>
     <script src="../assets/js/theme.js"></script>
     <link rel="stylesheet" href="../assets/css/tokens.css">
@@ -42,12 +42,17 @@
         <div>
           <p class="social-eyebrow">TU TALLER DIGITAL</p>
           <h1>Estudio creativo<span>.</span></h1>
-          <p class="page-intro">Compón, dibuja y ajusta cada página de tus proyectos creativos.</p>
+          <p class="page-intro">Escribe una idea, crea una historia o diseña cada página de tu proyecto.</p>
         </div>
         <span class="studio-local-badge" id="studio-storage-status"><span aria-hidden="true">✳</span> Proyecto en memoria</span>
       </div>
 
-      <section class="studio-project-toolbar" aria-label="Proyecto creativo">
+      <div class="studio-mode-switch" role="group" aria-label="Forma de crear">
+        <button class="studio-mode-button is-active" type="button" data-studio-mode="visual" aria-pressed="true">Diseño visual</button>
+        <button class="studio-mode-button" type="button" data-studio-mode="writing" aria-pressed="false">Publicación escrita</button>
+      </div>
+
+      <section class="studio-project-toolbar" id="studio-project-toolbar" aria-label="Proyecto creativo">
         <label class="project-name-control" for="project-name">
           <span>Proyecto</span>
           <input id="project-name" type="text" maxlength="60" value="Mi proyecto creativo" autocomplete="off">
@@ -69,7 +74,42 @@
         </div>
       </section>
 
-      <div class="studio-workspace">
+      <section class="studio-writing-panel" id="studio-writing-panel" aria-labelledby="writing-panel-title" hidden>
+        <div class="studio-writing-intro">
+          <p class="tool-eyebrow">PUBLICA CON TUS PALABRAS</p>
+          <h2 id="writing-panel-title">Una idea también puede empezar con texto.</h2>
+          <p>Escribe una reflexión, una historia o un guion de mini cómic. Los saltos de línea se conservan al publicarlo.</p>
+        </div>
+        <form class="studio-write-form" id="writing-post-form">
+          <label class="studio-label" for="writing-post-title">Título</label>
+          <input id="writing-post-title" name="title" type="text" minlength="3" maxlength="150" required placeholder="¿Cómo se llama tu idea?">
+          <div class="studio-writing-type-row">
+            <label class="studio-writing-field" for="writing-post-type">
+              <span class="studio-label">Tipo de publicación</span>
+              <select id="writing-post-type" name="type">
+                <option value="texto">Texto libre / opinión</option>
+                <option value="historia">Relato / historia</option>
+                <option value="comic">Guion de mini cómic</option>
+                <option value="noticia">Noticia / debate</option>
+                <option value="devlog">Diario de proceso</option>
+              </select>
+            </label>
+            <label class="studio-writing-field" for="writing-post-tags">
+              <span class="studio-label">Etiquetas <span>(opcional)</span></span>
+              <input id="writing-post-tags" name="tags" type="text" maxlength="110" placeholder="#fantasía, #ideas">
+            </label>
+          </div>
+          <label class="studio-label" for="writing-post-content">Tu publicación</label>
+          <textarea id="writing-post-content" name="content" required maxlength="60000" placeholder="Empieza a escribir aquí..."></textarea>
+          <p class="studio-write-helper" id="writing-type-hint" aria-live="polite">Comparte una idea, pregunta o reflexión con la comunidad.</p>
+          <div class="studio-writing-actions">
+            <span>Tu texto y sus saltos de línea se mostrarán en el muro.</span>
+            <button class="studio-publish-button" id="publish-writing-post" type="submit">Publicar en el muro <span aria-hidden="true">↗</span></button>
+          </div>
+        </form>
+      </section>
+
+      <div class="studio-workspace" id="visual-workspace">
         <div class="studio-main-column">
           <section class="studio-stage-card" aria-label="Lienzo de trabajo">
             <div class="studio-stage-toolbar">
@@ -92,11 +132,11 @@
               </div>
             </div>
             <div class="studio-canvas-wrap">
-              <canvas id="composition-canvas" width="1200" height="1200" aria-label="Lienzo activo; selecciona capas o cambia a dibujar para trazar"></canvas>
+              <canvas id="composition-canvas" width="1200" height="1200" aria-label="Lienzo activo. Selecciona una capa, arrástrala para moverla o usa las esquinas para cambiar su tamaño. Cambia a Dibujar para trazar."></canvas>
             </div>
             <div class="studio-stage-footer">
               <span id="studio-status" role="status" aria-live="polite">Página lista para personalizar.</span>
-              <span>Guarda el proyecto para conservar páginas y trazos.</span>
+              <span class="studio-editor-hint">Arrastra una capa para moverla; usa las esquinas para cambiar su tamaño.</span>
             </div>
           </section>
 
@@ -126,6 +166,9 @@
               </button>
               <button class="template-choice" type="button" data-template="cover" aria-pressed="false">
                 <span class="template-preview template-cover" aria-hidden="true"></span><span>Portada / Banner</span>
+              </button>
+              <button class="template-choice" type="button" data-template="comic" aria-pressed="false">
+                <span class="template-preview template-comic" aria-hidden="true"></span><span>Mini cómic</span>
               </button>
             </div>
             <form class="studio-add-text" id="add-text-form">
@@ -169,8 +212,8 @@
             <div class="color-apply-row">
               <label class="studio-label" for="color-target">Aplicar color a</label>
               <select class="studio-select" id="color-target">
-                <option value="draw">Próximo trazo</option>
-                <option value="layer">Capa seleccionada</option>
+                <option value="draw">Próximo pincel</option>
+                <option value="layer">Texto o forma seleccionada</option>
                 <option value="background">Fondo de página</option>
               </select>
               <div class="color-action-row">
@@ -181,6 +224,13 @@
               </div>
               <button class="studio-text-button" id="reset-background" type="button">Quitar fondo de página</button>
             </div>
+            <label class="studio-label" for="brush-type">Pincel</label>
+            <select class="studio-select" id="brush-type">
+              <option value="pencil">Lápiz</option>
+              <option value="ink">Tinta</option>
+              <option value="marker">Marcador</option>
+              <option value="soft">Pincel suave</option>
+            </select>
             <label class="studio-range-label" for="brush-size"><span>Grosor del trazo</span><output id="brush-size-value">12 px</output></label>
             <input id="brush-size" type="range" min="1" max="60" value="12">
             <div class="drawing-action-grid">
@@ -203,6 +253,30 @@
             <select class="studio-select" id="selected-layer"><option value="">Selecciona una capa</option></select>
             <label class="studio-label" for="selected-layer-text">Texto editable</label>
             <textarea id="selected-layer-text" rows="2" maxlength="100" disabled></textarea>
+            <div class="studio-text-style-grid">
+              <label for="layer-font-family"><span class="studio-label">Tipografía</span>
+                <select class="studio-select" id="layer-font-family" disabled>
+                  <option value="Arial">Clara</option>
+                  <option value="Georgia">Serif</option>
+                  <option value="Trebuchet MS">Redonda</option>
+                  <option value="Courier New">Monoespaciada</option>
+                </select>
+              </label>
+              <label for="layer-font-weight"><span class="studio-label">Grosor</span>
+                <select class="studio-select" id="layer-font-weight" disabled>
+                  <option value="400">Regular</option>
+                  <option value="600">Seminegrita</option>
+                  <option value="700">Negrita</option>
+                  <option value="900">Extra negrita</option>
+                </select>
+              </label>
+              <label for="layer-font-style"><span class="studio-label">Estilo</span>
+                <select class="studio-select" id="layer-font-style" disabled>
+                  <option value="normal">Normal</option>
+                  <option value="italic">Itálica</option>
+                </select>
+              </label>
+            </div>
             <label class="studio-range-label" for="layer-x"><span>Posición horizontal</span><output id="layer-x-value">0%</output></label>
             <input id="layer-x" type="range" min="0" max="100" value="0" disabled>
             <label class="studio-range-label" for="layer-y"><span>Posición vertical</span><output id="layer-y-value">0%</output></label>
@@ -217,7 +291,7 @@
               <option value="center">Centro</option>
               <option value="right">Derecha</option>
             </select>
-            <label class="studio-label" for="layer-color">Color de la capa</label>
+            <label class="studio-label" for="layer-color">Color del texto o la forma</label>
             <input class="studio-color-input" id="layer-color" type="color" value="#f6f1ff" disabled>
             <div class="layer-order-controls edit-layer-controls">
               <button class="studio-tool-button" type="button" id="duplicate-layer" disabled>▣ Duplicar capa</button>

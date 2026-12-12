@@ -51,11 +51,27 @@
   }
 
   function categoryFromApi(category) {
-    return { noticia: "news", arte: "art", proyecto: "project", devlog: "devlog" }[category] || "news";
+    return {
+      noticia: "news",
+      arte: "art",
+      proyecto: "project",
+      devlog: "devlog",
+      texto: "text",
+      historia: "story",
+      comic: "comic",
+    }[category] || "news";
   }
 
   function categoryToApi(category) {
-    return { news: "noticia", art: "arte", project: "proyecto", devlog: "devlog" }[category] || "";
+    return {
+      news: "noticia",
+      art: "arte",
+      project: "proyecto",
+      devlog: "devlog",
+      text: "texto",
+      story: "historia",
+      comic: "comic",
+    }[category] || "";
   }
 
   function mapApiPost(post) {
@@ -163,7 +179,15 @@
     author.href = window.newsArsSession.profileUrl({ id: post.author.userId, handle: post.author.handle });
     author.append(make("strong", "", post.author.name));
     author.append(make("span", "", `@${post.author.handle} · ${post.author.role}`));
-    const typeLabels = { news: "Noticia", art: "Arte", project: "Proyecto", devlog: "DevLog" };
+    const typeLabels = {
+      news: "Noticia",
+      art: "Arte",
+      project: "Proyecto",
+      devlog: "DevLog",
+      text: "Texto",
+      story: "Historia",
+      comic: "Mini cómic",
+    };
     const label = make("span", `post-type-label post-type-${post.type}`, typeLabels[post.type] || "Publicación");
     const authorIdentity = make("a", "feed-author-avatar-link");
     authorIdentity.href = window.newsArsSession.profileUrl({ id: post.author.userId, handle: post.author.handle });
@@ -176,9 +200,16 @@
     const meta = make("div", "post-topline");
     const time = make("time", "feed-post-time", formatDate(post.date));
     time.dateTime = post.date;
-    meta.append(make("span", "post-category", post.type === "news" ? "Novedad de la comunidad" : ["project", "devlog"].includes(post.type) ? "En proceso" : "Creación"));
+    const categoryContext = post.type === "news"
+      ? "Novedad de la comunidad"
+      : ["project", "devlog"].includes(post.type)
+        ? "En proceso"
+        : ["text", "story", "comic"].includes(post.type) ? "Publicación escrita" : "Creación";
+    meta.append(make("span", "post-category", categoryContext));
     meta.append(time);
-    copy.append(meta, make("h2", "", post.title), make("p", "", post.description));
+    const description = make("p", "", post.description);
+    description.classList.toggle("feed-post-longform", ["text", "story", "comic"].includes(post.type));
+    copy.append(meta, make("h2", "", post.title), description);
 
     if (post.imageUrl) {
       const media = make("figure", "feed-post-media");
@@ -649,7 +680,7 @@
     });
   }
 
-  const initialFilter = ["all", "news", "art", "project", "devlog"].includes(activeFilter) ? activeFilter : "all";
+  const initialFilter = ["all", "news", "art", "project", "devlog", "text", "story", "comic"].includes(activeFilter) ? activeFilter : "all";
   activeFilter = initialFilter;
   document.querySelectorAll("[data-feed-filter]").forEach((button) => {
     const active = button.dataset.feedFilter === initialFilter;
@@ -660,15 +691,15 @@
   if (initialQuery) search.value = initialQuery;
 
   const studioPosts = apiMode ? [] : window.newsArsSession.getEvents()
-    .filter((entry) => entry.type === "Publicación simulada desde estudio")
+    .filter((entry) => ["Publicación simulada desde estudio", "Publicación escrita desde estudio"].includes(entry.type))
     .reverse()
     .map((entry, index) => {
       const details = entry.details;
       return {
         id: `studio-demo-${details.createdAt || index}`,
-        type: "art",
+        type: details.feedType || "art",
         title: details.title,
-        description: details.description,
+        description: details.content || details.description,
         author: {
           name: details.authorName,
           handle: details.authorHandle,
@@ -676,7 +707,7 @@
           role: details.authorRole,
         },
         date: details.createdAt,
-        tags: ["#NewsArsStudio", "#Creación"],
+        tags: details.tags || ["#NewsArsStudio", "#Creación"],
         art: "orbit",
         reactions: 0,
         liked: false,

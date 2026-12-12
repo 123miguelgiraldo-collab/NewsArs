@@ -44,7 +44,10 @@
 
     filteredConversations.forEach((conversation) => {
       const creator = getCreator(conversation.userId);
-      const row = make("div", `conversation-item${conversation.id === activeConversationId ? " is-active" : ""}`);
+      const row = make("button", `conversation-item${conversation.id === activeConversationId ? " is-active" : ""}`);
+      row.type = "button";
+      row.setAttribute("aria-label", `Abrir conversación con ${creator.name}`);
+      row.setAttribute("aria-pressed", String(String(conversation.id) === String(activeConversationId)));
       const avatar = make("span", "mock-avatar", creator.initials);
       avatar.style.background = `linear-gradient(140deg, ${creator.color}, #433767)`;
       if (creator.avatarUrl) {
@@ -53,22 +56,14 @@
         image.alt = "";
         avatar.replaceChildren(image);
       }
-      const avatarLink = make("a", "conversation-avatar-link");
-      avatarLink.href = window.newsArsSession.profileUrl({ id: creator.id || conversation.userId, handle: creator.handle });
-      avatarLink.setAttribute("aria-label", `Ver el perfil de ${creator.name}`);
-      avatarLink.append(avatar);
       const preview = make("span", "conversation-preview");
-      const nameLink = make("a", "conversation-profile-name", creator.name);
-      nameLink.href = window.newsArsSession.profileUrl({ id: creator.id || conversation.userId, handle: creator.handle });
-      const openConversation = make("button", "conversation-open", getLastMessage(conversation));
-      openConversation.type = "button";
-      openConversation.setAttribute("aria-label", `Abrir conversación con ${creator.name}`);
-      preview.append(nameLink, openConversation);
-      row.append(avatarLink, preview);
+      preview.append(make("strong", "conversation-profile-name", creator.name));
+      preview.append(make("span", "conversation-open", getLastMessage(conversation)));
+      row.append(avatar, preview);
       if (conversation.unread > 0) {
         row.append(make("span", "conversation-unread", String(conversation.unread)));
       }
-      openConversation.addEventListener("click", () => {
+      row.addEventListener("click", () => {
         activeConversationId = conversation.id;
         conversation.unread = 0;
         if (apiMode) {

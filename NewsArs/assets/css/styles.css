@@ -674,6 +674,7 @@ h3 {
   color: var(--muted);
   font-size: 11px;
   line-height: 1.65;
+  white-space: pre-line;
 }
 
 .post-footer {

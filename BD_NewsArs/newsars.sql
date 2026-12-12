@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS seguidores (
 ) ENGINE=InnoDB;
 
 -- ----------------------------------------------------------------------------
--- 3. PUBLICACIONES (Muro, Noticias, Arte / Ilustración, Proyectos / DevLogs)
+-- 3. PUBLICACIONES (Muro, noticias, arte, proyectos, textos, historias y mini cómics)
 -- Soporta: Feed principal, Portafolio de perfil y Publicación fijada
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS publicaciones (
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS publicaciones (
     id_usuario INT NOT NULL,
     titulo VARCHAR(150) NOT NULL,
     contenido TEXT NOT NULL,
-    categoria ENUM('noticia', 'arte', 'proyecto', 'devlog') NOT NULL DEFAULT 'noticia',
+    categoria ENUM('noticia', 'arte', 'proyecto', 'devlog', 'texto', 'historia', 'comic') NOT NULL DEFAULT 'noticia',
     imagen_url VARCHAR(255) DEFAULT NULL,
     es_fijada TINYINT(1) DEFAULT 0,
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

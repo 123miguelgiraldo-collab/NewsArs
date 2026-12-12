@@ -54,6 +54,26 @@
         { type: "text", label: "Subtítulo", text: "Una ciudad suspendida entre nubes.", x: 10, y: 62, width: 72, height: 16, fontSize: 25, color: "#e5d7ef" },
       ],
     },
+    comic: {
+      label: "Mini cómic",
+      colors: ["#f8f4ec", "#fffdf9", "#eee7f5"],
+      accent: "#8e6bb5",
+      layers: [
+        { type: "text", label: "Título del cómic", text: "UN MUNDO EN VIÑETAS", x: 8, y: 5, width: 84, height: 12, fontSize: 48, fontFamily: "Georgia", color: "#39264f" },
+        { type: "rectangle", label: "Fondo viñeta 1", x: 7, y: 21, width: 40, height: 30, color: "#ffffff" },
+        { type: "frame", label: "Marco viñeta 1", x: 7, y: 21, width: 40, height: 30, color: "#8e6bb5" },
+        { type: "text", label: "Viñeta 1", text: "1 · Escena y diálogo", x: 10, y: 29, width: 34, height: 13, fontSize: 25, color: "#39264f" },
+        { type: "rectangle", label: "Fondo viñeta 2", x: 53, y: 21, width: 40, height: 30, color: "#ffffff" },
+        { type: "frame", label: "Marco viñeta 2", x: 53, y: 21, width: 40, height: 30, color: "#8e6bb5" },
+        { type: "text", label: "Viñeta 2", text: "2 · Escena y diálogo", x: 56, y: 29, width: 34, height: 13, fontSize: 25, color: "#39264f" },
+        { type: "rectangle", label: "Fondo viñeta 3", x: 7, y: 57, width: 40, height: 30, color: "#ffffff" },
+        { type: "frame", label: "Marco viñeta 3", x: 7, y: 57, width: 40, height: 30, color: "#8e6bb5" },
+        { type: "text", label: "Viñeta 3", text: "3 · Escena y diálogo", x: 10, y: 65, width: 34, height: 13, fontSize: 25, color: "#39264f" },
+        { type: "rectangle", label: "Fondo viñeta 4", x: 53, y: 57, width: 40, height: 30, color: "#ffffff" },
+        { type: "frame", label: "Marco viñeta 4", x: 53, y: 57, width: 40, height: 30, color: "#8e6bb5" },
+        { type: "text", label: "Viñeta 4", text: "4 · Escena y diálogo", x: 56, y: 65, width: 34, height: 13, fontSize: 25, color: "#39264f" },
+      ],
+    },
   };
   const paletteGroups = [
     { name: "Morados", colors: ["#35105f", "#55228a", "#7540b5", "#9569d1", "#bd9cff", "#e2d4ff"] },
@@ -66,6 +86,12 @@
     { name: "Neutros", colors: ["#17161d", "#302e38", "#514e5a", "#817d89", "#c2bec9", "#f6f3fa"] },
   ];
   const defaultFilters = { brightness: 100, contrast: 100, saturation: 100, grayscale: 0 };
+  const brushStyles = {
+    pencil: { width: 0.8, opacity: 0.78, cap: "round", blur: 0 },
+    ink: { width: 1, opacity: 1, cap: "round", blur: 0 },
+    marker: { width: 2.2, opacity: 0.34, cap: "square", blur: 0 },
+    soft: { width: 1.35, opacity: 0.46, cap: "round", blur: 0.9 },
+  };
   const project = {
     name: "Mi proyecto creativo",
     databaseId: null,
@@ -77,6 +103,7 @@
   let nextLayerId = 1;
   let activeColor = "#bd9cff";
   let brushSize = 12;
+  let brushType = "pencil";
   let canvasMode = "select";
   let dragState = null;
   let currentStroke = null;
@@ -97,6 +124,9 @@
       width: values.width ?? 30,
       height: values.height ?? 18,
       fontSize: values.fontSize ?? 38,
+      fontFamily: values.fontFamily || "Arial",
+      fontWeight: values.fontWeight ?? 700,
+      fontStyle: values.fontStyle || "normal",
       color: values.color || "#f6f1ff",
       opacity: values.opacity ?? 100,
       align: values.align || "left",
@@ -213,7 +243,10 @@
     targetContext.strokeStyle = layer.color;
 
     if (layer.type === "text") {
-      targetContext.font = `650 ${layer.fontSize * scale}px "Segoe UI", Arial, sans-serif`;
+      const fontStyle = layer.fontStyle === "italic" ? "italic " : "";
+      const fontWeight = Number(layer.fontWeight) || 700;
+      const fontFamily = layer.fontFamily || "Arial";
+      targetContext.font = `${fontStyle}${fontWeight} ${layer.fontSize * scale}px "${fontFamily}", Arial, sans-serif`;
       targetContext.textBaseline = "top";
       targetContext.textAlign = layer.align;
       const textX = layer.align === "center"
@@ -308,20 +341,24 @@
       if (!stroke.points.length) {
         return;
       }
+      const brush = brushStyles[stroke.brushType] || brushStyles.pencil;
       targetContext.save();
       targetContext.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";
+      targetContext.globalAlpha = stroke.erase ? 1 : brush.opacity;
       targetContext.strokeStyle = stroke.color;
       targetContext.fillStyle = stroke.color;
-      targetContext.lineWidth = stroke.size * width / 1200;
-      targetContext.lineCap = "round";
+      targetContext.lineWidth = stroke.size * width / 1200 * brush.width;
+      targetContext.lineCap = brush.cap;
       targetContext.lineJoin = "round";
+      targetContext.shadowColor = brush.blur ? stroke.color : "transparent";
+      targetContext.shadowBlur = stroke.size * width / 1200 * brush.blur;
       targetContext.beginPath();
       targetContext.moveTo(stroke.points[0].x * width, stroke.points[0].y * height);
       if (stroke.points.length === 1) {
         targetContext.arc(
           stroke.points[0].x * width,
           stroke.points[0].y * height,
-          (stroke.size * width / 1200) / 2,
+          (stroke.size * width / 1200 * brush.width) / 2,
           0,
           Math.PI * 2,
         );
@@ -397,6 +434,19 @@
         targetContext.lineWidth = 2;
         targetContext.strokeStyle = "#ffffff";
         targetContext.strokeRect(bounds.x - 4, bounds.y - 4, bounds.width + 8, bounds.height + 8);
+        targetContext.setLineDash([]);
+        targetContext.lineWidth = 3;
+        targetContext.fillStyle = "#ffffff";
+        targetContext.strokeStyle = "#6748a8";
+        [
+          [bounds.x, bounds.y],
+          [bounds.x + bounds.width, bounds.y],
+          [bounds.x, bounds.y + bounds.height],
+          [bounds.x + bounds.width, bounds.y + bounds.height],
+        ].forEach(([x, y]) => {
+          targetContext.fillRect(x - 9, y - 9, 18, 18);
+          targetContext.strokeRect(x - 9, y - 9, 18, 18);
+        });
         targetContext.restore();
       }
     }
@@ -407,7 +457,10 @@
     canvasRenderFrame = window.requestAnimationFrame(() => {
       canvasRenderFrame = 0;
       renderComposition(canvas, getActivePage(), true);
-      if (dragState) syncLayerPositionControls(dragState.layer);
+      if (dragState) {
+        syncLayerPositionControls(dragState.layer);
+        if (dragState.mode === "resize") syncLayerControls();
+      }
     });
   }
 
@@ -485,6 +538,9 @@
       "layer-opacity",
       "layer-align",
       "layer-color",
+      "layer-font-family",
+      "layer-font-weight",
+      "layer-font-style",
       "duplicate-layer",
       "delete-layer",
     ];
@@ -499,6 +555,12 @@
     const textControl = document.querySelector("#selected-layer-text");
     textControl.disabled = layer.type !== "text";
     textControl.value = layer.type === "text" ? layer.text : "";
+    ["layer-font-family", "layer-font-weight", "layer-font-style"].forEach((id) => {
+      document.querySelector(`#${id}`).disabled = layer.type !== "text";
+    });
+    document.querySelector("#layer-font-family").value = layer.fontFamily || "Arial";
+    document.querySelector("#layer-font-weight").value = String(layer.fontWeight || 700);
+    document.querySelector("#layer-font-style").value = layer.fontStyle || "normal";
     document.querySelector("#layer-x").value = String(Math.round(layer.x));
     document.querySelector("#layer-y").value = String(Math.round(layer.y));
     document.querySelector("#layer-x-value").textContent = `${Math.round(layer.x)}%`;
@@ -1064,6 +1126,23 @@
     return null;
   }
 
+  function findResizeHandleAt(point, layer) {
+    const bounds = layerBounds(layer, canvas.width, canvas.height);
+    const canvasBounds = canvas.getBoundingClientRect();
+    const radiusX = canvas.width / canvasBounds.width * 12;
+    const radiusY = canvas.height / canvasBounds.height * 12;
+    const handles = [
+      { name: "nw", x: bounds.x, y: bounds.y },
+      { name: "ne", x: bounds.x + bounds.width, y: bounds.y },
+      { name: "sw", x: bounds.x, y: bounds.y + bounds.height },
+      { name: "se", x: bounds.x + bounds.width, y: bounds.y + bounds.height },
+    ];
+    return handles.find((handle) => (
+      Math.abs(point.x - handle.x) <= radiusX
+      && Math.abs(point.y - handle.y) <= radiusY
+    )) || null;
+  }
+
   function normalizedPointerPosition(event) {
     const bounds = canvas.getBoundingClientRect();
     return {
@@ -1104,6 +1183,7 @@
     });
     canvas.classList.toggle("is-drawing-mode", mode === "draw");
     canvas.classList.toggle("is-erasing-mode", mode === "erase");
+    canvas.style.cursor = "";
     const labels = { select: "Seleccionar capas", draw: "Dibujar sobre la página", erase: "Borrar trazos" };
     setStatus(`${labels[mode]} · Página ${getActivePageIndex() + 1}.`);
   }
@@ -1123,12 +1203,16 @@
       return;
     }
     if (dragState) {
-      recordAction("Capa reposicionada", {
+      const action = dragState.mode === "resize" ? "Capa redimensionada" : "Capa reposicionada";
+      recordAction(action, {
         layer: dragState.layer.label,
         x: Math.round(dragState.layer.x),
         y: Math.round(dragState.layer.y),
+        width: Math.round(dragState.layer.width),
+        height: Math.round(dragState.layer.height),
       });
       dragState = null;
+      canvas.style.cursor = "";
       updatePageThumbnail(getActivePage());
     }
   }
@@ -1145,6 +1229,7 @@
       currentStroke = {
         color: activeColor,
         size: brushSize,
+        brushType,
         erase: canvasMode === "erase",
         points: [point],
       };
@@ -1156,7 +1241,9 @@
     }
 
     const pixelPoint = pixelPointerPosition(point);
-    const layer = findLayerAt(pixelPoint);
+    const selectedLayer = getSelectedLayer();
+    const resizeHandle = selectedLayer && findResizeHandleAt(pixelPoint, selectedLayer);
+    const layer = resizeHandle ? selectedLayer : findLayerAt(pixelPoint);
     page.selectedLayerId = layer?.id || "";
     renderLayerList();
     syncLayerControls();
@@ -1164,11 +1251,25 @@
     if (layer) {
       const bounds = layerBounds(layer, canvas.width, canvas.height);
       const pixelPosition = pixelPointerPosition(point);
-      dragState = {
-        layer,
-        offsetX: pixelPosition.x - bounds.x,
-        offsetY: pixelPosition.y - bounds.y,
-      };
+      if (resizeHandle) {
+        dragState = {
+          mode: "resize",
+          layer,
+          handle: resizeHandle.name,
+          origin: bounds,
+        };
+        canvas.style.cursor = resizeHandle.name === "nw" || resizeHandle.name === "se"
+          ? "nwse-resize"
+          : "nesw-resize";
+      } else {
+        dragState = {
+          mode: "move",
+          layer,
+          offsetX: pixelPosition.x - bounds.x,
+          offsetY: pixelPosition.y - bounds.y,
+        };
+        canvas.style.cursor = "grabbing";
+      }
       canvas.setPointerCapture(event.pointerId);
     }
   });
@@ -1180,18 +1281,52 @@
       return;
     }
     if (!dragState) {
+      if (canvasMode === "select") {
+        const pixelPoint = pixelPointerPosition(normalizedPointerPosition(event));
+        const selectedLayer = getSelectedLayer();
+        const handle = selectedLayer && findResizeHandleAt(pixelPoint, selectedLayer);
+        if (handle) {
+          canvas.style.cursor = handle.name === "nw" || handle.name === "se" ? "nwse-resize" : "nesw-resize";
+        } else {
+          canvas.style.cursor = findLayerAt(pixelPoint) ? "grab" : "default";
+        }
+      }
       return;
     }
     const point = pixelPointerPosition(normalizedPointerPosition(event));
     const layer = dragState.layer;
-    layer.x = Math.max(0, Math.min(
-      100 - layer.width,
-      (point.x - dragState.offsetX) * 100 / canvas.width,
-    ));
-    layer.y = Math.max(0, Math.min(
-      100 - layer.height,
-      (point.y - dragState.offsetY) * 100 / canvas.height,
-    ));
+    if (dragState.mode === "resize") {
+      const { x, y, width, height } = dragState.origin;
+      const moveLeft = dragState.handle.includes("w");
+      const moveTop = dragState.handle.includes("n");
+      const minimumWidth = canvas.width * 0.04;
+      const minimumHeight = canvas.height * 0.04;
+      const left = moveLeft
+        ? Math.max(0, Math.min(x + width - minimumWidth, point.x))
+        : x;
+      const top = moveTop
+        ? Math.max(0, Math.min(y + height - minimumHeight, point.y))
+        : y;
+      const right = moveLeft
+        ? x + width
+        : Math.min(canvas.width, Math.max(x + minimumWidth, point.x));
+      const bottom = moveTop
+        ? y + height
+        : Math.min(canvas.height, Math.max(y + minimumHeight, point.y));
+      layer.x = left * 100 / canvas.width;
+      layer.y = top * 100 / canvas.height;
+      layer.width = (right - left) * 100 / canvas.width;
+      layer.height = (bottom - top) * 100 / canvas.height;
+    } else {
+      layer.x = Math.max(0, Math.min(
+        100 - layer.width,
+        (point.x - dragState.offsetX) * 100 / canvas.width,
+      ));
+      layer.y = Math.max(0, Math.min(
+        100 - layer.height,
+        (point.y - dragState.offsetY) * 100 / canvas.height,
+      ));
+    }
     scheduleCanvasRender();
   });
   canvas.addEventListener("pointerup", finishCanvasAction);
@@ -1227,6 +1362,12 @@
       layer.opacity = Number(control.value);
     } else if (control.id === "layer-align") {
       layer.align = control.value;
+    } else if (control.id === "layer-font-family") {
+      layer.fontFamily = control.value;
+    } else if (control.id === "layer-font-weight") {
+      layer.fontWeight = Number(control.value);
+    } else if (control.id === "layer-font-style") {
+      layer.fontStyle = control.value;
     } else if (control.id === "layer-color") {
       layer.color = control.value;
       setActiveColor(layer.color, true);
@@ -1497,6 +1638,127 @@
     window.showNewsArsToast("Página preparada para el muro de prueba.");
   }
 
+  const writingKinds = {
+    texto: {
+      category: "texto",
+      feedType: "text",
+      hint: "Comparte una idea, pregunta o reflexión con la comunidad.",
+    },
+    historia: {
+      category: "historia",
+      feedType: "story",
+      hint: "Desarrolla personajes, escenas y mundos; puedes separar los párrafos con saltos de línea.",
+    },
+    comic: {
+      category: "comic",
+      feedType: "comic",
+      hint: "Organiza tu guion por viñetas. Por ejemplo: «Viñeta 1: escena… / Diálogo: …».",
+    },
+    noticia: {
+      category: "noticia",
+      feedType: "news",
+      hint: "Cuenta una novedad, plantea una pregunta o abre un debate.",
+    },
+    devlog: {
+      category: "devlog",
+      feedType: "devlog",
+      hint: "Comparte avances, decisiones y aprendizajes de tu proceso creativo.",
+    },
+  };
+
+  function updateWritingHint() {
+    const kind = writingKinds[document.querySelector("#writing-post-type").value] || writingKinds.texto;
+    document.querySelector("#writing-type-hint").textContent = kind.hint;
+  }
+
+  async function publishWrittenPost(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!form.reportValidity()) return;
+
+    const kind = writingKinds[form.elements.type.value];
+    if (!kind) {
+      setStatus("Selecciona un tipo de publicación válido.");
+      window.showNewsArsToast("Selecciona un tipo de publicación válido.");
+      return;
+    }
+    const title = form.elements.title.value.trim();
+    const content = form.elements.content.value.trim();
+    if (title.length < 3) {
+      setStatus("El título debe tener al menos 3 caracteres.");
+      form.elements.title.focus();
+      return;
+    }
+    if (!content) {
+      setStatus("Escribe el contenido de tu publicación.");
+      form.elements.content.focus();
+      return;
+    }
+    const submitButton = document.querySelector("#publish-writing-post");
+    const tags = form.elements.tags.value
+      .split(/[,\s]+/)
+      .map((tag) => tag.replace(/^#/, ""))
+      .filter(Boolean);
+    submitButton.disabled = true;
+    try {
+      if (window.newsArsSession.isApiMode()) {
+        await window.newsArsSession.apiRequest("publicaciones.php", {
+          method: "POST",
+          csrf: true,
+          body: {
+            accion: "crear",
+            titulo: title,
+            contenido: content,
+            categoria: kind.category,
+            etiquetas: tags,
+          },
+        });
+        setStatus("Tu publicación escrita ya está en el muro.");
+        window.showNewsArsToast("Publicación escrita en el muro.");
+      } else {
+        const user = window.newsArsSession.getUser() || window.mockData.currentUser;
+        recordAction("Publicación escrita desde estudio", {
+          title,
+          content,
+          feedType: kind.feedType,
+          tags: tags.map((tag) => `#${tag}`),
+          authorName: user.name,
+          authorHandle: user.handle,
+          authorInitials: user.initials,
+          authorRole: user.role,
+          createdAt: new Date().toISOString(),
+        });
+        setStatus("Tu publicación escrita está lista en el muro de prueba.");
+        window.showNewsArsToast("Publicación escrita en el muro de prueba.");
+      }
+      form.reset();
+      updateWritingHint();
+    } catch (error) {
+      setStatus(`No se pudo publicar el texto: ${error.message}`);
+      window.showNewsArsToast(error.message);
+    } finally {
+      submitButton.disabled = false;
+    }
+  }
+
+  document.querySelectorAll("[data-studio-mode]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const writingMode = button.dataset.studioMode === "writing";
+      document.querySelector("#studio-project-toolbar").hidden = writingMode;
+      document.querySelector("#visual-workspace").hidden = writingMode;
+      document.querySelector("#studio-writing-panel").hidden = !writingMode;
+      document.querySelector(".studio-footer-note").hidden = writingMode;
+      document.querySelectorAll("[data-studio-mode]").forEach((modeButton) => {
+        const active = modeButton === button;
+        modeButton.classList.toggle("is-active", active);
+        modeButton.setAttribute("aria-pressed", String(active));
+      });
+      if (writingMode) document.querySelector("#writing-post-title").focus();
+    });
+  });
+  document.querySelector("#writing-post-type").addEventListener("change", updateWritingHint);
+  document.querySelector("#writing-post-form").addEventListener("submit", publishWrittenPost);
+
   function undoDrawing() {
     const page = getActivePage();
     if (!page.undoStack.length) {
@@ -1625,7 +1887,18 @@
     button.addEventListener("click", () => moveLayer(button.dataset.layerMove));
   });
   layerSelect.addEventListener("change", () => selectLayer(layerSelect.value));
-  ["#selected-layer-text", "#layer-x", "#layer-y", "#layer-size", "#layer-opacity", "#layer-align", "#layer-color"].forEach((selector) => {
+  [
+    "#selected-layer-text",
+    "#layer-x",
+    "#layer-y",
+    "#layer-size",
+    "#layer-opacity",
+    "#layer-align",
+    "#layer-color",
+    "#layer-font-family",
+    "#layer-font-weight",
+    "#layer-font-style",
+  ].forEach((selector) => {
     const input = document.querySelector(selector);
     input.addEventListener("input", updateLayerFromControl);
     input.addEventListener("change", recordLayerEdit);
@@ -1636,6 +1909,9 @@
   document.querySelector("#brush-size").addEventListener("input", (event) => {
     brushSize = Number(event.currentTarget.value);
     document.querySelector("#brush-size-value").textContent = `${brushSize} px`;
+  });
+  document.querySelector("#brush-type").addEventListener("change", (event) => {
+    brushType = event.currentTarget.value;
   });
   document.querySelector("#undo-drawing").addEventListener("click", undoDrawing);
   document.querySelector("#redo-drawing").addEventListener("click", redoDrawing);
@@ -1741,7 +2017,9 @@
     }
   });
 
-  const firstPage = makePage("post");
+  const firstPage = makePage("post", "news");
+  firstPage.selectedLayerId = firstPage.layers.find((layer) => layer.type === "text")?.id
+    || firstPage.selectedLayerId;
   project.pages.push(firstPage);
   project.activePageId = firstPage.id;
   syncFilterControls(firstPage);

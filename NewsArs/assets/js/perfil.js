@@ -229,6 +229,9 @@ function mapApiCategory(category) {
     arte: "Arte / Ilustración",
     proyecto: "Proyecto / Mundo",
     devlog: "DevLog",
+    texto: "Texto libre / Opinión",
+    historia: "Relato / Historia",
+    comic: "Guion de mini cómic",
   }[category] || category;
 }
 
@@ -327,6 +330,26 @@ function createElement(tagName, className, text) {
     element.textContent = text;
   }
   return element;
+}
+
+function createCommentItem(comment) {
+  const item = createElement("li", "comment-item");
+  const author = createElement("a", "profile-comment-author");
+  if (comment.authorHandle || comment.authorId) {
+    author.href = window.newsArsSession.profileUrl({ id: comment.authorId, handle: comment.authorHandle });
+  } else {
+    author.removeAttribute("href");
+  }
+  const avatar = createElement("span", "profile-comment-avatar", initialsFromName(comment.author));
+  if (comment.avatarUrl) {
+    const image = createElement("img");
+    image.src = window.newsArsSession.assetUrl(comment.avatarUrl);
+    image.alt = "";
+    avatar.replaceChildren(image);
+  }
+  author.append(avatar, createElement("strong", "", comment.author));
+  item.append(author, document.createTextNode(comment.text));
+  return item;
 }
 
 function formatNumber(value) {
@@ -578,33 +601,85 @@ function createPostCard(post, profile) {
   copy.append(authorRow);
 
   const details = createElement("details", "post-comments");
-  const summary = createElement("summary", "", `Comentarios (${post.commentCount ?? post.comments.length})`);
+  const commentCount = Number.isFinite(Number(post.commentCount)) ? Number(post.commentCount) : post.comments.length;
+  const summary = createElement("summary", "", `Comentarios (${commentCount})`);
   details.append(summary);
+  const comments = createElement("ul", "comment-list");
   if (post.comments.length) {
-    const comments = createElement("ul", "comment-list");
     post.comments.forEach((comment) => {
-      const item = createElement("li", "comment-item");
-      const author = createElement("a", "profile-comment-author");
-      if (comment.authorHandle || comment.authorId) {
-        author.href = window.newsArsSession.profileUrl({ id: comment.authorId, handle: comment.authorHandle });
-      } else {
-        author.removeAttribute("href");
-      }
-      const avatar = createElement("span", "profile-comment-avatar", initialsFromName(comment.author));
-      if (comment.avatarUrl) {
-        const image = createElement("img");
-        image.src = window.newsArsSession.assetUrl(comment.avatarUrl);
-        image.alt = "";
-        avatar.replaceChildren(image);
-      }
-      author.append(avatar, createElement("strong", "", comment.author));
-      item.append(author);
-      item.append(document.createTextNode(comment.text));
-      comments.append(item);
+      comments.append(createCommentItem(comment));
     });
-    details.append(comments);
   } else {
     details.append(createElement("p", "local-only-note", "Todavía no hay comentarios en esta publicación."));
+  }
+  details.append(comments);
+  if (!apiMode || window.newsArsSession.isAuthenticated()) {
+    const form = createElement("form", "profile-comment-form");
+    const input = createElement("textarea", "profile-comment-input");
+    input.rows = 2;
+    input.maxLength = 500;
+    input.required = true;
+    input.placeholder = "Escribe un comentario…";
+    input.setAttribute("aria-label", `Comentar en ${post.title}`);
+    const submit = createElement("button", "profile-comment-submit", "Comentar");
+    submit.type = "submit";
+    form.append(input, submit);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) {
+        input.focus();
+        return;
+      }
+
+      submit.disabled = true;
+      try {
+        let comment;
+        if (apiMode) {
+          const result = await window.newsArsSession.apiRequest("interacciones.php", {
+            method: "POST",
+            csrf: true,
+            body: { accion: "comentario", id_publicacion: post.apiId, contenido: text },
+          });
+          const saved = result.comentario || result.datos?.comentario;
+          const viewer = window.newsArsSession.getUser();
+          comment = {
+            author: saved.autor?.nombre_completo || viewer?.name || "Creador",
+            authorId: Number(saved.autor?.id || viewer?.id) || null,
+            authorHandle: saved.autor?.username || viewer?.handle || "",
+            avatarUrl: saved.autor?.avatar_url || "",
+            text: saved.contenido,
+          };
+        } else {
+          const viewer = window.newsArsSession.getUser();
+          comment = {
+            author: viewer?.name || currentProfile().name,
+            authorId: Number(viewer?.id) || null,
+            authorHandle: viewer?.handle || "",
+            avatarUrl: viewer?.avatarUrl || "",
+            text,
+          };
+        }
+
+        post.comments.push(comment);
+        post.commentCount = Math.max(Number(post.commentCount) || 0, post.comments.length - 1) + 1;
+        comments.append(createCommentItem(comment));
+        details.querySelector(".local-only-note")?.remove();
+        summary.textContent = `Comentarios (${post.commentCount})`;
+        details.open = true;
+        input.value = "";
+        showToast("Comentario publicado.");
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        submit.disabled = false;
+      }
+    });
+    details.append(form);
+  } else {
+    const loginLink = createElement("a", "profile-comment-login", "Inicia sesión para comentar");
+    loginLink.href = "../index.html#acceso";
+    details.append(loginLink);
   }
   copy.append(details);
   article.append(copy);
@@ -1044,6 +1119,9 @@ document.querySelector("#new-post-form").addEventListener("submit", async (event
       Noticia: "noticia",
       "Proyecto / Mundo": "proyecto",
       "DevLog / Proceso": "devlog",
+      "Texto libre / Opinión": "texto",
+      "Relato / Historia": "historia",
+      "Guion de mini cómic": "comic",
     };
     try {
       const result = await window.newsArsSession.apiRequest("publicaciones.php", {

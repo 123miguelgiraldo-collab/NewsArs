@@ -21,7 +21,7 @@ if ($method === 'GET') {
     if (array_key_exists('id_publicacion', $_GET) && ($postId === false || $postId === null || $postId < 1)) {
         newsars_json_response(['ok' => false, 'error' => 'El id de la publicación no es válido.'], 422);
     }
-    if ($category !== '' && !in_array($category, ['noticia', 'arte', 'proyecto', 'devlog'], true)) {
+    if ($category !== '' && !in_array($category, ['noticia', 'arte', 'proyecto', 'devlog', 'texto', 'historia', 'comic'], true)) {
         newsars_json_response(['ok' => false, 'error' => 'La categoría no es válida.'], 422);
     }
     try {
@@ -218,7 +218,7 @@ try {
     $imageUrl = $input['imagen_url'] ?? $input['image_url'] ?? null;
     if (preg_match_all('/./us', $title, $unusedMatches) < 3 || strlen($title) > 150
         || $content === '' || strlen($content) > 60000
-        || !in_array($category, ['noticia', 'arte', 'proyecto', 'devlog'], true)) {
+        || !in_array($category, ['noticia', 'arte', 'proyecto', 'devlog', 'texto', 'historia', 'comic'], true)) {
         newsars_json_response(['ok' => false, 'error' => 'Completa el título, contenido y una categoría válida.'], 422);
     }
     if ($imageUrl !== null && $imageUrl !== '') {

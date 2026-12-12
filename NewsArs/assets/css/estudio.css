@@ -36,6 +36,134 @@
   color: var(--social-green, #84d9b3);
 }
 
+.studio-mode-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.studio-mode-button {
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid var(--social-line);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--social-dim);
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.studio-mode-button.is-active {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.studio-writing-panel {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.72fr) minmax(0, 1.55fr);
+  gap: clamp(18px, 4vw, 48px);
+  margin-bottom: 16px;
+  padding: clamp(18px, 3vw, 32px);
+  border: 1px solid var(--social-line);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(29, 27, 40, 0.98), rgba(23, 22, 32, 0.98));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.14);
+}
+
+.studio-writing-intro h2 {
+  max-width: 350px;
+  margin: 0 0 9px;
+  color: var(--social-text);
+  font-family: var(--font-display);
+  font-size: clamp(19px, 2.4vw, 27px);
+  line-height: 1.25;
+}
+
+.studio-writing-intro > p:last-child {
+  max-width: 340px;
+  margin: 0;
+  color: var(--social-dim);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.studio-write-form {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.studio-write-form input,
+.studio-write-form textarea,
+.studio-write-form select {
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 1px solid var(--social-line);
+  border-radius: 8px;
+  background: #14131c;
+  color: var(--social-text);
+  font: inherit;
+  font-size: 10px;
+}
+
+.studio-write-form textarea {
+  min-height: 290px;
+  resize: vertical;
+  line-height: 1.75;
+}
+
+.studio-write-form input:focus-visible,
+.studio-write-form textarea:focus-visible,
+.studio-write-form select:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.studio-writing-type-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+  gap: 10px;
+}
+
+.studio-writing-field {
+  display: grid;
+  gap: 5px;
+}
+
+.studio-write-helper,
+.studio-writing-actions > span {
+  margin: 0;
+  color: var(--social-dim);
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.studio-writing-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.studio-text-style-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.studio-text-style-grid label {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+
 .studio-project-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -300,6 +428,15 @@
   color: #c3b4e8;
 }
 
+.studio-editor-hint {
+  color: var(--social-dim);
+  text-align: right;
+}
+
+#composition-canvas {
+  user-select: none;
+}
+
 .studio-pages-panel {
   padding: 12px;
 }
@@ -461,7 +598,7 @@
 
 .template-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 5px;
 }
 
@@ -513,6 +650,16 @@
     linear-gradient(140deg, #cf794f, #7356a9 52%, #273d61);
 }
 
+.template-comic {
+  background:
+    linear-gradient(#fff 0 0) 10% 27% / 34% 26% no-repeat,
+    linear-gradient(#fff 0 0) 90% 27% / 34% 26% no-repeat,
+    linear-gradient(#fff 0 0) 10% 78% / 34% 26% no-repeat,
+    linear-gradient(#fff 0 0) 90% 78% / 34% 26% no-repeat,
+    linear-gradient(140deg, #f8f4ec, #e8def2);
+  border: 1px solid #bca8d0;
+}
+
 .studio-add-text,
 .studio-control-group {
   display: grid;
@@ -521,6 +668,9 @@
 
 .studio-add-text textarea,
 .studio-tool-section textarea,
+.studio-write-form input,
+.studio-write-form textarea,
+.studio-write-form select,
 .studio-select,
 .studio-number-input {
   width: 100%;
@@ -540,8 +690,16 @@
   min-height: 55px;
 }
 
+.studio-write-form textarea {
+  min-height: 290px;
+  line-height: 1.75;
+}
+
 .studio-add-text textarea:focus,
 .studio-tool-section textarea:focus,
+.studio-write-form input:focus,
+.studio-write-form textarea:focus,
+.studio-write-form select:focus,
 .studio-select:focus,
 .studio-tool-section input:focus-visible,
 .page-format-control select:focus-visible,
@@ -868,6 +1026,7 @@
 }
 
 :root[data-theme="light"] .studio-project-toolbar,
+:root[data-theme="light"] .studio-writing-panel,
 :root[data-theme="light"] .studio-stage-card,
 :root[data-theme="light"] .studio-pages-panel,
 :root[data-theme="light"] .studio-tools-card,
@@ -879,6 +1038,7 @@
 }
 
 :root[data-theme="light"] .studio-project-toolbar,
+:root[data-theme="light"] .studio-writing-panel,
 :root[data-theme="light"] .studio-stage-toolbar,
 :root[data-theme="light"] .studio-pages-heading,
 :root[data-theme="light"] .studio-tool-section {
@@ -886,10 +1046,14 @@
 }
 
 :root[data-theme="light"] .project-name-control input,
+:root[data-theme="light"] .studio-writing-intro h2,
 :root[data-theme="light"] .project-name-control span,
 :root[data-theme="light"] .project-summary,
 :root[data-theme="light"] .studio-label,
 :root[data-theme="light"] .studio-range-label,
+:root[data-theme="light"] .studio-writing-intro > p:last-child,
+:root[data-theme="light"] .studio-write-helper,
+:root[data-theme="light"] .studio-writing-actions > span,
 :root[data-theme="light"] .studio-status,
 :root[data-theme="light"] .studio-stage-footer,
 :root[data-theme="light"] .page-card-title,
@@ -910,6 +1074,9 @@
 :root[data-theme="light"] .studio-select,
 :root[data-theme="light"] .studio-color-input,
 :root[data-theme="light"] .studio-number-input,
+:root[data-theme="light"] .studio-write-form input,
+:root[data-theme="light"] .studio-write-form textarea,
+:root[data-theme="light"] .studio-write-form select,
 :root[data-theme="light"] .custom-color-control input,
 :root[data-theme="light"] .studio-tool-section textarea,
 :root[data-theme="light"] .studio-tool-section input,
@@ -923,6 +1090,7 @@
 }
 
 :root[data-theme="light"] .canvas-mode-button,
+:root[data-theme="light"] .studio-mode-button,
 :root[data-theme="light"] .studio-quiet-button,
 :root[data-theme="light"] .studio-publish-button,
 :root[data-theme="light"] .add-page-button,
@@ -936,6 +1104,7 @@
 }
 
 :root[data-theme="light"] .canvas-mode-button.is-active,
+:root[data-theme="light"] .studio-mode-button.is-active,
 :root[data-theme="light"] .template-choice.is-selected,
 :root[data-theme="light"] .layer-item-button.is-selected {
   background: var(--accent-soft);
@@ -1010,6 +1179,19 @@
     gap: 8px;
   }
 
+  .studio-writing-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .studio-writing-type-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-write-form textarea {
+    min-height: 230px;
+  }
+
   .project-name-control,
   .project-name-control input {
     width: 100%;
@@ -1053,6 +1235,10 @@
   .studio-stage-footer {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .studio-editor-hint {
+    text-align: left;
   }
 }
 

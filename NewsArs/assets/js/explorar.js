@@ -24,7 +24,15 @@
     const name = post.autor?.nombre_completo || "Creador NewsArs";
     return {
       id: String(post.id),
-      type: { noticia: "news", arte: "art", proyecto: "project", devlog: "devlog" }[post.categoria] || "news",
+      type: {
+        noticia: "news",
+        arte: "art",
+        proyecto: "project",
+        devlog: "devlog",
+        texto: "text",
+        historia: "story",
+        comic: "comic",
+      }[post.categoria] || "news",
       title: post.titulo,
       description: post.contenido,
       author: {
@@ -109,7 +117,15 @@
       const art = make("div", `explore-art scene-${post.art || "planet"}`);
       art.setAttribute("aria-hidden", "true");
       const copy = make("div", "explore-result-copy");
-      copy.append(make("span", "", { news: "Noticia", art: "Arte", project: "Proyecto", devlog: "DevLog" }[post.type] || "Publicación"));
+      copy.append(make("span", "", {
+        news: "Noticia",
+        art: "Arte",
+        project: "Proyecto",
+        devlog: "DevLog",
+        text: "Texto",
+        story: "Historia",
+        comic: "Mini cómic",
+      }[post.type] || "Publicación"));
       copy.append(make("h3", "", post.title));
       link.append(art, copy);
       results.append(link);
